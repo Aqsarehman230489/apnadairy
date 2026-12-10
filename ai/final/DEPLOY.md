@@ -23,7 +23,7 @@ The two models in this folder (version 2026-12-06) run inside the Supabase edge 
 
 ## Sample readings
 
-While a device is set to **Sample readings** (admin, IoT devices, the default), a test does not read Firebase.
+Every device reads the real IoT device (Firebase). Only if an admin switches a device to **Sample readings** (admin, IoT devices, Manage), a test does not read Firebase.
 Each new milk gets a random reading: mostly fresh, sometimes old, watered, near the sour limit, sour or mastitis.
 Testing the same farmer's milk again within 30 minutes gives the same milk with new sensor noise.
 

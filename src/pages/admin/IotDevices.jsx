@@ -56,7 +56,7 @@ export default function IotDevices() {
                     <tr key={d.serial}>
                       <td><p className="num font-semibold">{d.serial}</p><p className="max-w-[220px] truncate text-[12.5px] text-muted">{d.label ?? 'ESP32 tester'}</p></td>
                       <td>{d.center ? <><p className="font-medium">{d.center.center_name}</p><p className="text-[12.5px] text-muted">{d.center.city}</p></> : <span className="text-muted">Not given yet</span>}</td>
-                      <td><span className={`rounded-full px-2.5 py-1 text-[12px] font-semibold ${d.demo_readings !== false ? 'bg-haldi-soft text-amber' : 'bg-mint-soft text-forest'}`}>{d.demo_readings !== false ? 'Sample readings' : 'Live device'}</span></td>
+                      <td><span className={`rounded-full px-2.5 py-1 text-[12px] font-semibold ${d.demo_readings === true ? 'bg-haldi-soft text-amber' : 'bg-mint-soft text-forest'}`}>{d.demo_readings === true ? 'Sample readings' : 'Live device'}</span></td>
                       <td className="text-[13.5px]">{a?.last_test ? relative(a.last_test) : <span className="text-muted">Never</span>}</td>
                       <td className="num text-right">{a ? Number(a.tests_7d) : 0}{Number(a?.failed_7d) > 0 && <p className="text-[12px] text-amber">{Number(a.failed_7d)} re-test</p>}</td>
                       <td>{d.is_active ? <Badge tone="green">On</Badge> : <Badge tone="grey">Off</Badge>}</td>
@@ -113,7 +113,7 @@ function DeviceSheet({ device, devices, centers, onClose, onSaved }) {
   const { toast, confirm } = useUi()
   const isNew = device && !device.serial
   const [f, setF] = useState(() => ({
-    serial: '', label: '', db_url: DEFAULT_DB, path: 'Result', is_active: true, tds_at_25c: false, demo_readings: true, ...(device ?? {}),
+    serial: '', label: '', db_url: DEFAULT_DB, path: 'Result', is_active: true, tds_at_25c: false, demo_readings: false, ...(device ?? {}),
     center: device?.area_manager_id ?? '',
   }))
   const [busy, setBusy] = useState(false)
@@ -164,10 +164,10 @@ function DeviceSheet({ device, devices, centers, onClose, onSaved }) {
           </select>
           {holder && <span className="hint text-amber">This center already has {holder.serial}. It will be taken back and this one given instead.</span>}</div>
         <div className="flex items-center justify-between gap-3 rounded-2xl bg-cream px-4 py-3">
-          <span><span className="block text-[14px] font-semibold">Sample readings</span><span className="text-[12.5px] text-muted">On: each test gives a realistic sample reading (mostly fresh milk, sometimes watered, old or sour) and Firebase is not used. Off: readings come from the device.</span></span>
-          <button type="button" role="switch" aria-checked={f.demo_readings !== false} aria-label="Sample readings" onClick={() => set('demo_readings')(f.demo_readings === false)}
-            className={`relative h-7 w-[52px] shrink-0 rounded-full transition-colors ${f.demo_readings !== false ? 'bg-forest' : 'bg-line'}`}>
-            <span className={`absolute top-0.5 h-6 w-6 rounded-full bg-white shadow transition-all ${f.demo_readings !== false ? 'left-[26px]' : 'left-0.5'}`} />
+          <span><span className="block text-[14px] font-semibold">Sample readings</span><span className="text-[12.5px] text-muted">Off (normal): readings come from the device. On: each test gives a realistic sample reading instead and Firebase is not used.</span></span>
+          <button type="button" role="switch" aria-checked={f.demo_readings === true} aria-label="Sample readings" onClick={() => set('demo_readings')(f.demo_readings !== true)}
+            className={`relative h-7 w-[52px] shrink-0 rounded-full transition-colors ${f.demo_readings === true ? 'bg-forest' : 'bg-line'}`}>
+            <span className={`absolute top-0.5 h-6 w-6 rounded-full bg-white shadow transition-all ${f.demo_readings === true ? 'left-[26px]' : 'left-0.5'}`} />
           </button>
         </div>
         <div className="flex items-center justify-between gap-3 rounded-2xl bg-cream px-4 py-3">

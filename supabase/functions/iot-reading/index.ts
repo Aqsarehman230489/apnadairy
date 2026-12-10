@@ -6,8 +6,8 @@
 //   { action: 'predict', ph, tds, temperature, milk_type, hours }   asks the ai about any values (the try-it page)
 //   { action: 'wake' }                              loads the ai ahead of a test, and says whether it works
 // only the final, averaged reading is checked by the ai and used by the collection.
-// readings: a device set to sample readings (iot_devices.demo_readings, the default) does not read firebase; see demo-readings below.
-// a device set to live readings reads its firebase path and needs the FIREBASE_SECRET secret.
+// readings: every device reads its firebase path (needs the FIREBASE_SECRET secret). a device an admin switched to
+// sample readings (iot_devices.demo_readings) does not read firebase; see demo-readings below.
 // the ai: ai/final (models 1 and 2, version 2026-12-06), exported by ai/final/export_for_supabase.py into
 // public/models/apnadairy-ai-2026-12-06.bin, which the website serves. it is downloaded once per cold start and checked against
 // its sha256 (optional secret MILK_AI_FILE_URL loads it from somewhere else).
@@ -455,7 +455,7 @@ export function analyzeMilk(A: MilkAi, reading: MilkReading, milkType: string, o
 // --- milk-ai-end ---
 
 // --- demo-readings-start ---
-// sample readings: while a device is set to sample readings (iot_devices.demo_readings), a test does not read firebase.
+// sample readings: only while an admin has switched a device to sample readings (iot_devices.demo_readings), a test does not read firebase.
 // each new milk gets a random sample (mostly fresh, sometimes a problem); testing the same milk again within
 // 30 minutes keeps that milk and only the small sensor noise changes. the values follow the milk type's normal
 // ranges in the ai's settings (milk_baselines.json), so the ai answers the way it would for that milk.
@@ -588,7 +588,7 @@ Deno.serve(async (req) => {
       const purpose = body.purpose === 'stock' ? 'stock' : 'collection'
       const key = typeof body.key === 'string' && body.key ? body.key.slice(0, 80) : null
       let demo: DemoMilk | null = null
-      if (device.demo_readings !== false) {
+      if (device.demo_readings === true) {
         // the same milk tested again within 30 minutes is the same sample
         if (key) {
           const { data: last } = await admin.from('reading_sessions').select('demo').eq('area_manager_id', center.id)

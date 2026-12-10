@@ -375,7 +375,7 @@ export const deviceActivity = () => rpc('device_activity')
 export const allDevices = async () => must(await supabase.from('iot_devices').select('*, center:area_managers(id, center_name, city)').order('serial'))
 export const saveDevice = async (d) => must(await supabase.from('iot_devices').upsert({
   serial: d.serial.trim().toUpperCase(), db_url: d.db_url.trim().replace(/\/$/, ''), path: 'Result', label: d.label?.trim() || null, is_active: d.is_active ?? true,
-  tds_at_25c: !!d.tds_at_25c, demo_readings: d.demo_readings ?? true,
+  tds_at_25c: !!d.tds_at_25c, demo_readings: d.demo_readings === true,
 }).select().single())
 // sample readings (no firebase) or the device's own readings
 export const setDeviceReadings = (serial, demo) => rpc('set_device_readings', { p_serial: serial, p_demo: demo })

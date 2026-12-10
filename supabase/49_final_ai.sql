@@ -1,4 +1,4 @@
--- 49: the team's final ai (ai/final, version 2026-12-06) and sample readings for the demo.
+-- 49: the team's final ai (ai/final, version 2026-12-06), on the readings from the iot device.
 -- run after 48_delete_account.sql (safe to run again). then deploy the new iot-reading edge function.
 --
 -- the ai runs in the iot-reading edge function on every finished test and gives one final decision:
@@ -12,10 +12,13 @@
 -- the database keeps that answer on the device reading and uses it for the collection and for retests.
 
 -- ---------- 1. devices: where the readings come from, probe calibration ----------
+-- every device reads the real iot device (firebase). an admin can switch one to sample readings for a test.
 alter table public.iot_devices
-  add column if not exists demo_readings boolean not null default true,   -- true: sample readings, no firebase
+  add column if not exists demo_readings boolean not null default false,  -- true: sample readings, no firebase
   add column if not exists ph_offset numeric not null default 0,          -- added to the probe's pH
   add column if not exists ec25_gain numeric not null default 1;          -- multiplies the probe's EC
+alter table public.iot_devices alter column demo_readings set default false;
+update public.iot_devices set demo_readings = false where demo_readings;
 do $$
 begin
   alter table public.iot_devices add constraint iot_devices_calibration check (ph_offset between -1 and 1 and ec25_gain between 0.5 and 2);

@@ -209,6 +209,8 @@ export const payInvoice = (id, method, ref) => rpc('pay_invoice', { p_invoice: i
 export const adminInvoices = async () => must(await supabase.from('admin_billing').select('*').order('issued_at', { ascending: false }).limit(300))
 export const generateInvoices = (month) => rpc('generate_monthly_invoices', { p_month: month ?? null })
 export const voidInvoice = (id) => rpc('void_invoice', { p_invoice: id })
+// a payment the seller sent that did not arrive: the bill stays due and the seller is told why (supabase/50)
+export const rejectPayment = (id, reason) => rpc('reject_payment', { p_invoice: id, p_reason: reason })
 export const savePlatformSettings = async (s) => {
   const keys = ['device_price', 'monthly_fee', 'discount_min_sales', 'discount_pct', 'order_min_l', 'order_max_l', 'farmer_min_pct', 'farmer_default_pct', 'markup_suggest_pct', 'markup_max_pct', 'payment_days', 'suspend_after_months']
   const row = Object.fromEntries(keys.map((k) => [k, Number(s[k])]))

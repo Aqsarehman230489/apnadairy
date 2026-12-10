@@ -616,9 +616,14 @@ Deno.serve(async (req) => {
       if (s.demo) {
         raw = demoSample(s.demo as DemoMilk)
       } else {
-        const secret = Deno.env.get('FIREBASE_SECRET')
-        if (!secret) return reply({ error: 'The device connection is not set up yet (FIREBASE_SECRET is missing).' })
-        const res = await fetch(`${device.db_url.replace(/\/$/, '')}/${device.path}.json?auth=${encodeURIComponent(secret)}`)
+        const secret = Deno.env.get('FIREBASE_SECRET')?.trim()
+        const base = `${device.db_url.replace(/\/$/, '')}/${device.path}.json`
+        let res = await fetch(secret ? `${base}?auth=${encodeURIComponent(secret)}` : base)
+        // firebase refused the key: the readings may still be open to read without it
+        if (res.status === 401 && secret) { const open = await fetch(base); if (open.ok) res = open }
+        if (res.status === 401) {
+          return reply({ error: 'Firebase refused the device key (401). Copy the database secret from the Firebase console (Project settings, Service accounts, Database secrets) into Supabase, Edge Functions, Secrets, FIREBASE_SECRET, then take the reading again.' })
+        }
         if (!res.ok) return reply({ error: `Could not reach the device database (${res.status}).` })
         raw = await res.json()
         if (!raw || typeof raw !== 'object') return reply({ error: 'The device has not sent any reading yet.' })

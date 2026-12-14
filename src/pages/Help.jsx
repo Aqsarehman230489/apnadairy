@@ -16,6 +16,7 @@ const FAQ = {
     ['What happens when I dispatch bulk milk?', 'No new test is needed. The milk goes out of your tested stock, of the grade you offered or better, and the buyer sees its grade, test time and freshness with the order. On arrival, the buyer gives your driver a 4-digit code to confirm delivery.'],
     ['How do I pay my ApnaDairy bill?', 'Pay by JazzCash, EasyPaisa or bank transfer, then enter the transaction ID on the Billing page. ApnaDairy checks it and marks the bill paid. Sellers with high monthly sales get a discount on the next month’s fee.'],
     ['How do I pay a farmer?', 'Open the farmer and press Pay. Choose cash or a mobile wallet. The farmer confirms in their app. If they say they were not paid, ApnaDairy looks into it.'],
+    ['A buyer complained about my order. What now?', 'It shows on Support under About your orders, and in the bell. Reply there. You and ApnaDairy also see the IoT tests of the milk you had in the 2 days before that order, so you can show it passed. Only the buyer or ApnaDairy can mark it resolved.'],
   ],
   byproduct: [
     ['How do I add a product?', 'Go to Products and press Add product. Give the name, unit, price and how much you have, and the dates it was made and is best before. Expired stock is not sold.'],
@@ -31,12 +32,13 @@ const FAQ = {
     ['How is milk quality checked?', 'You pick a grade: Standard, Fresh or Premium. Every can a center buys is tested on its IoT device and graded by the AI: Accept is Premium, and Accept but process soon is Fresh or Standard. A center may offer a lower grade at a lower price, which is always shown clearly. Bulk milk goes out of the center’s tested stock of the grade offered or better, and you see its grade, test time and freshness on the order.'],
     ['How do I pay?', 'You pay the seller directly. ApnaDairy takes no cut from your orders.'],
     ['What if a seller cancels?', 'Your requirement opens again for bids for up to 12 hours, so other sellers can step in. Cancellations show on that seller’s track record.'],
+    ['How do I complain about an order?', 'Go to Support and press New ticket. Pick the order, say what happened and add up to 3 photos of the milk, the packing or the receipt. The seller can reply, and ApnaDairy checks the IoT milk tests of that order. Once it is sorted, mark it resolved and rate the help.'],
   ],
 }
 
 export default function Help() {
   const { profile } = useAuth()
-  const { center } = useOutletContext() ?? {}
+  const { center, openAssistant } = useOutletContext() ?? {}
   const kind = profile.role === 'business' ? 'business' : center?.type === 'byproduct' ? 'byproduct' : 'milk_center'
   return (
     <>
@@ -54,9 +56,12 @@ export default function Help() {
         <div className="mt-3 flex flex-wrap items-center justify-between gap-4 rounded-[20px] bg-forest-deep px-5 py-5 text-cream">
           <div>
             <p className="display text-[19px]">Still stuck?</p>
-            <p className="mt-0.5 text-[14px] text-cream/75">Open a ticket and ApnaDairy will reply on the Support page.</p>
+            <p className="mt-0.5 max-w-[46ch] text-[14px] text-cream/75">Ask the assistant for a quick answer. For a problem with an order, a payment or your bill, open a ticket and ApnaDairy will reply on the Support page.</p>
           </div>
-          <Link to={`${profile.role === 'business' ? '/business' : '/manager'}/support?new=1`} className="btn-haldi">Contact support</Link>
+          <div className="flex flex-wrap gap-2">
+            {openAssistant && <button type="button" onClick={openAssistant} className="btn-haldi"><Icon name="chat" size={16} /> Ask the assistant</button>}
+            <Link to={`${profile.role === 'business' ? '/business' : '/manager'}/support?new=1`} className="btn-on-dark">Contact support</Link>
+          </div>
         </div>
       </div>
     </>

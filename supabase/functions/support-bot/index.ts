@@ -54,7 +54,11 @@ Inventory, My shop, Shop orders, Bulk requests, Bulk orders, IoT readings, AI pr
 - Bulk requests: bid up to the milk you will really have at the grade asked (fresh stock of that grade on the delivery day plus your usual
   collection by then, minus what you already promised). You may offer a lower grade at a lower price. The buyer can combine bids.
   If you cancel an accepted order, the buyer's request opens again and it shows on your track record.
-- Bulk orders: dispatch from your tested stock (grade offered or better, no new test); the buyer gives the driver a 4-digit code on arrival.
+- Bulk orders: press Pack (milk goes out of your tested stock, grade offered or better, no new test). If the buyer chose delivery, press
+  Assign driver, pick one of your drivers and send them the private link on WhatsApp; the driver taps Picked up, Arrived and enters the
+  buyer's 4-digit code. If the buyer collects, they give the code at your shop and you press Collected. Track shows every step with times.
+  A failed delivery (shop closed, wrong address, milk refused) can be sent again or cancelled.
+- Drivers: add your own drivers (name, mobile, vehicle, number plate). They need no account; pause or remove them any time.
 - IoT readings: every test the device took, its averages and the AI decision. AI price engine: move pH, temperature and TDS and see
   what the AI decides and the offer.
 - Billing: pay by JazzCash, EasyPaisa or bank transfer and enter the transaction ID; ApnaDairy confirms it.
@@ -66,16 +70,22 @@ Products, Shop orders, Bulk requests, Bulk orders, Billing, Help, Support, Accou
 - Add a product: Products → Add product with name, unit, price, quantity, made date and best-before date. Expired stock is not sold.
 - Customers order in the ApnaDairy app; orders appear on Shop orders; the customer gives a 4-digit code on arrival.
 - Bulk requests: bid up to what is in stock plus what will be made by the delivery date (say how much will be made).
+- Bulk orders: Pack, then Assign driver and send the driver the link on WhatsApp, or the buyer collects and gives the 4-digit code at the
+  shop. Add drivers on the Drivers page.
 - They pay one monthly platform fee; sales are theirs. Pay by JazzCash, EasyPaisa or bank transfer and enter the transaction ID on Billing.
 - Support: Your tickets (ask ApnaDairy for help) and About your orders (a buyer's complaint about one of your orders: reply there).
   Up to 3 photos can go with each message.`,
   business: `The person is a business buyer (bakery, hotel, cafe, restaurant). Website menu: Overview, Marketplace, Requirements,
 Orders, Help, Support, Account.
 - Buy in bulk: Requirements → New requirement: what you need (milk type or dairy product), grade (Standard, Fresh or Premium), quantity,
-  delivery date and when bidding closes. Verified sellers bid in the open; everyone can see the offers.
+  delivery date, when bidding closes, and Deliver to me (the seller's driver brings it) or I'll collect it (from the seller's shop).
+  Verified sellers bid in the open; everyone can see the offers.
+- Track order (on Orders): each step with its time: packed, driver assigned (name, phone, vehicle), out for delivery, arrived, delivered.
+  Bell alerts at each step. For collect orders you get the shop's address when it is ready.
 - Accept bids one by one until the quantity is covered. A bid can be for more or less than asked; a lower grade is shown clearly at a
   lower price. Each accepted bid becomes an order.
-- Each order has a 4-digit delivery code: give it to the driver only when the order has arrived, or press Received yourself.
+- Each order has a 4-digit delivery code: give it to the driver (or at the shop when collecting) only after checking the order, or press
+  Received yourself.
 - They pay the seller directly; ApnaDairy takes no cut. After delivery they can rate the seller.
 - If a seller cancels, the requirement opens again for bids for up to 12 hours.
 - Marketplace: see the tested milk listings centers have on the app (view only; households buy in the mobile app).
@@ -91,6 +101,7 @@ IoT devices, Analytics, Admins, Complaints & support, Account.
   due and tells them why. Sellers who stay unpaid can be suspended after the set number of months.
 - Market rates: the milk rate for each city and milk type, used for farmer prices.
 - IoT devices: add a device, assign it to a center, turn Sample readings on or off, and press Check the models to see the AI is ready.
+- Deliveries: every bulk order from packing to delivery, with tabs for in progress, late, failed and delivered, and each order's steps.
 - Bulk market: every requirement and bid; remove one with a reason. Complaints & support: reply to tickets and resolve them; a complaint
   about an order also shows the IoT tests and AI decisions of the milk the seller had in the 2 days before it. Photos people sent show
   in the messages. After a ticket is resolved the person can rate the help (1 to 5 stars); the average shows at the top.`,

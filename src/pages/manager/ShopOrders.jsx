@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { useLoad } from '../../lib/useLoad'
 import { useAuth } from '../../context/AuthContext'
 import { useUi } from '../../context/UiContext'
@@ -16,8 +16,11 @@ import DayPicker from '../../components/DayPicker'
 import EmptyState from '../../components/EmptyState'
 import { SkeletonRows } from '../../components/Skeleton'
 import DeliverySheet from '../../components/DeliverySheet'
+import AppOrderSheet from '../../components/AppOrderSheet'
+import { riderStepLabel } from '../../lib/riders'
 
 const COLUMNS = ['pending', 'preparing', 'out_for_delivery']
+const pickupStep = { pending: 'Start preparing', preparing: 'Ready for pickup', out_for_delivery: 'Handed over (code)' }
 const qtyText = (i) => `${Number(i.quantity)} ${i.unit === 'litre' ? 'L' : i.unit === 'kg' || Number(i.quantity) === 1 ? i.unit : `${i.unit}s`}`
 
 export default function ShopOrders() {
@@ -26,10 +29,17 @@ export default function ShopOrders() {
   const active = useLoad(activeOrders)
   const first = useLoad(myFirstDay)
   const past = useLoad(() => (tab === 'active' ? Promise.resolve(null) : pastOrders(tab, day)), [tab, day])
+  // new orders, rider offers and rider steps come in by themselves
+  const quiet = active.reload
+  useEffect(() => {
+    if (tab !== 'active') return undefined
+    const t = setInterval(() => quiet(true), 15000)
+    return () => clearInterval(t)
+  }, [tab, quiet])
 
   return (
     <>
-      <PageHeader title="Shop orders" description="Customers order through the ApnaDairy app. Move each order along until the customer gives you their delivery code." />
+      <PageHeader title="Shop orders" description="Customers order in the ApnaDairy app. For delivery, post the order to riders and pick a fare offer; the rider delivers with the customer's code. Pickup orders are handed over at your shop with the code." />
       <div className="mb-5 flex flex-wrap items-center justify-between gap-3">
         <Segmented value={tab} onChange={setTab} options={[
           { value: 'active', label: 'Open', count: active.data?.length },
@@ -50,6 +60,7 @@ function Board({ data, loading, reload }) {
   const { data: center } = useLoad(() => myCenter(profile.id), [profile.id])
   const [busy, setBusy] = useState(null)
   const [delivering, setDelivering] = useState(null)
+  const [opened, setOpened] = useState(null)
   const move = async (o, status) => {
     if (status === 'cancelled') {
       const ok = await confirm({ title: 'Cancel this order?', body: `${o.customer_name}’s order of ${rs(o.total_amount)}. The milk goes back into your stock.`, confirmLabel: 'Cancel order', danger: true, cancelLabel: 'Keep order' })
@@ -70,6 +81,7 @@ function Board({ data, loading, reload }) {
         title={delivering ? `Deliver to ${delivering.customer_name}` : ''} subtitle={delivering ? `${rs(delivering.total_amount)} · ${delivering.delivery_address ?? ''}` : ''}
         submit={(code) => updateShopOrder(delivering.id, 'delivered', code)}
         onClose={() => setDelivering(null)} onDone={() => { toast(`${delivering.customer_name}: delivered.`); reload() }} />
+      <AppOrderSheet order={opened} center={center} onClose={() => setOpened(null)} onChanged={() => reload(true)} />
       {COLUMNS.map((col) => {
         const list = (data ?? []).filter((o) => o.status === col)
         return (
@@ -93,9 +105,26 @@ function Board({ data, loading, reload }) {
                   <ul className="mt-3 grid gap-1 text-[13.5px]">
                     {o.items.map((i) => <li key={i.id} className="flex justify-between gap-2"><span className="truncate">{i.name}</span><span className="num shrink-0 text-muted">{qtyText(i)}</span></li>)}
                   </ul>
-                  {o.delivery_address && <p className="mt-3 flex items-start gap-1.5 text-[12.5px] text-muted"><Icon name="truck" size={14} className="mt-0.5 shrink-0" />{o.delivery_address}</p>}
-                  <div className="mt-4 flex gap-2">
-                    <button className="btn-primary btn-sm flex-1" onClick={() => move(o, nextOrderStep[o.status][0])}>{nextOrderStep[o.status][1]}</button>
+                  {o.delivery_type === 'pickup'
+                    ? <p className="mt-3 flex items-start gap-1.5 text-[12.5px] text-muted"><Icon name="store" size={14} className="mt-0.5 shrink-0" />Pickup at your shop</p>
+                    : o.delivery_address && <p className="mt-3 flex items-start gap-1.5 text-[12.5px] text-muted"><Icon name="truck" size={14} className="mt-0.5 shrink-0" />{o.delivery_address}</p>}
+                  {o.channel === 'app' && (
+                    <div className="mt-2 flex flex-wrap gap-1.5 text-[12px]">
+                      <Badge tone={o.payment_method === 'bank_transfer' ? 'blue' : 'grey'}>{o.payment_method === 'bank_transfer' ? (o.payment_receipt_path ? 'Bank transfer · screenshot sent' : 'Bank transfer') : 'Cash'}</Badge>
+                      {o.delivery_type === 'delivery' && o.rider_step && <Badge tone={o.rider_step === 'finding' ? 'amber' : 'green'}>{riderStepLabel[o.rider_step]}{o.delivery_fee != null ? ` · ${rs(o.delivery_fee)}` : ''}</Badge>}
+                    </div>
+                  )}
+                  <div className="mt-4 flex flex-wrap gap-2">
+                    {o.channel === 'app' && o.delivery_type === 'delivery' && !o.rider_id && o.status !== 'out_for_delivery' ? (
+                      <button className="btn-primary btn-sm flex-1" onClick={() => setOpened(o)}>{o.rider_step === 'finding' ? 'See fare offers' : 'Find a rider'}</button>
+                    ) : o.rider_id ? (
+                      <button className="btn-primary btn-sm flex-1" onClick={() => setOpened(o)}>Follow the rider</button>
+                    ) : (
+                      <button className="btn-primary btn-sm flex-1" onClick={() => move(o, nextOrderStep[o.status][0])}>
+                        {o.delivery_type === 'pickup' ? pickupStep[o.status] : nextOrderStep[o.status][1]}
+                      </button>
+                    )}
+                    {o.channel === 'app' && o.customer_id && <button className="btn-secondary btn-sm" onClick={() => setOpened(o)} aria-label={`Open ${o.customer_name}'s order`}><Icon name="chat" size={16} /></button>}
                     {o.status !== 'out_for_delivery' && <button className="btn-ghost btn-sm text-danger" onClick={() => move(o, 'cancelled')}>Cancel</button>}
                   </div>
                 </article>

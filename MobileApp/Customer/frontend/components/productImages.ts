@@ -1,0 +1,80 @@
+// productImages.ts — product pictures for customer cards.
+// VARIETY FIX (2026-12-14): the product's REAL photo (image_url and
+// friends from the API) always wins — it was previously ignored, so
+// every card showed bundled art. With no real photo, byproducts keep
+// their exact type photo (ghee/cheese/butter/yogurt/cream/lassi are
+// visually distinct), while milk rotates across the three unlabelled
+// milk photos by stable product-id hash + list index, so a rail of
+// five milk cards no longer repeats one identical bottle photo and
+// neighbouring cards never match. Matching is by product name +
+// category + milk_type, lowercased.
+import type { ImageSourcePropType } from 'react-native';
+import { pictureHash } from '@shared/components/common/PictureImage';
+
+type ProductLike = {
+  id?: string | number | null;
+  name?: string | null;
+  category?: string | null;
+  milk_type?: string | null;
+  image_url?: string | null;
+  photo_url?: string | null;
+  product_image_url?: string | null;
+  image_path?: string | null;
+};
+
+const IMAGES = {
+  mixedMilk: require('../../../frontend/assets/products/mixed-milk.png'),
+  cowMilk: require('../../../frontend/assets/products/cow-milk.png'),
+  buffaloMilk: require('../../../frontend/assets/products/buffalo-milk.png'),
+  desiGhee: require('../../../frontend/assets/products/desi-ghee.png'),
+  cheese: require('../../../frontend/assets/products/cheese.png'),
+  butter: require('../../../frontend/assets/products/butter.png'),
+  yogurt: require('../../../frontend/assets/products/yogurt.png'),
+  cream: require('../../../frontend/assets/products/cream.png'),
+  lassi: require('../../../frontend/assets/products/lassi.png'),
+} as const;
+
+/** Category-keyed pictures for the Categories tab circles (DB enum values). */
+export const productImages: Record<string, ImageSourcePropType> = {
+  milk: IMAGES.mixedMilk,
+  ghee: IMAGES.desiGhee,
+  cheese: IMAGES.cheese,
+  butter: IMAGES.butter,
+  yogurt: IMAGES.yogurt,
+  cream: IMAGES.cream,
+  lassi: IMAGES.lassi,
+};
+
+/**
+ * Picture for a product: real photo first; else byproduct type photo,
+ * else milk photo rotated by product seed + list index (adjacent
+ * milk cards always differ when the caller passes its index).
+ */
+export function productImageFor(
+  product: ProductLike,
+  index?: number | null,
+): ImageSourcePropType {
+  for (const v of [product.image_url, product.photo_url, product.product_image_url, product.image_path]) {
+    if (typeof v === 'string' && v.trim()) return { uri: v.trim() };
+  }
+  const hay = [product.name, product.category, product.milk_type]
+    .filter(Boolean)
+    .join(' ')
+    .toLowerCase();
+  if (hay.includes('ghee')) return IMAGES.desiGhee;
+  if (hay.includes('cheese')) return IMAGES.cheese;
+  if (hay.includes('butter')) return IMAGES.butter;
+  if (hay.includes('yogurt') || hay.includes('yoghurt') || hay.includes('curd')) {
+    return IMAGES.yogurt;
+  }
+  if (hay.includes('cream')) return IMAGES.cream;
+  if (hay.includes('lassi')) return IMAGES.lassi;
+  // Milk: rotate the three milk photos. The product's own milk_type
+  // photo stays in the rotation; seed+index only picks which of the
+  // three generic milk pictures this card shows.
+  const milkPool = [IMAGES.cowMilk, IMAGES.buffaloMilk, IMAGES.mixedMilk];
+  const seed = String(product.id ?? product.name ?? 'milk');
+  const base = pictureHash(`product:${seed}`) % milkPool.length;
+  const step = typeof index === 'number' && Number.isFinite(index) ? Math.floor(index) : 0;
+  return milkPool[(((base + step) % milkPool.length) + milkPool.length) % milkPool.length];
+}

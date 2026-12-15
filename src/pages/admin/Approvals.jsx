@@ -1,6 +1,7 @@
 import { useEffect, useState, useCallback } from 'react'
 import { useSearchParams } from 'react-router-dom'
 import FarmerApprovals from './FarmerApprovals'
+import RiderApprovals from './RiderApprovals'
 import { supabase } from '../../lib/supabase'
 import { useUi } from '../../context/UiContext'
 import { SkeletonRows } from '../../components/Skeleton'
@@ -18,6 +19,7 @@ const tabs = [
   { id: 'area_manager', label: 'Area Managers', table: 'area_managers', fk: 'area_managers_user_id_fkey' },
   { id: 'business', label: 'Businesses', table: 'business_profiles', fk: 'business_profiles_user_id_fkey' },
   { id: 'farmer', label: 'Farmers' },
+  { id: 'rider', label: 'Riders' },
 ]
 const statuses = ['pending', 'active', 'rejected', 'suspended']
 
@@ -108,7 +110,7 @@ export default function Approvals() {
 
   return (
     <>
-      <PageHeader title="Approvals" description="Area managers, businesses and farmers can only use ApnaDairy after you check their details." />
+      <PageHeader title="Approvals" description="Area managers, businesses, farmers and riders can only use ApnaDairy after you check their details." />
 
       <div className="mb-5 flex flex-wrap items-center gap-3">
         <Segmented value={tab.id} onChange={(id) => setTab(tabs.find((t) => t.id === id))}
@@ -116,7 +118,7 @@ export default function Approvals() {
         <Segmented value={status} onChange={setStatus} options={statuses.map((s) => ({ value: s, label: cap(s) }))} />
       </div>
 
-      {tab.id === 'farmer' ? <FarmerApprovals status={status} /> : <>
+      {tab.id === 'farmer' ? <FarmerApprovals status={status} /> : tab.id === 'rider' ? <RiderApprovals status={status} /> : <>
       <Alert>{error}</Alert>
 
       <div className="panel mt-3 overflow-x-auto">

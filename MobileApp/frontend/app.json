@@ -1,0 +1,49 @@
+{
+  "expo": {
+    "experiments": {
+      "typedRoutes": true
+    },
+    "name": "ApnaDairy",
+    "orientation": "portrait",
+    "plugins": [
+      "expo-router",
+      [
+        "expo-splash-screen",
+        {
+          "image": "./assets/splash.png",
+          "backgroundColor": "#07301f",
+          "resizeMode": "cover",
+          "imageWidth": 1080
+        }
+      ],
+      "expo-secure-store",
+      "expo-image-picker",
+      "expo-system-ui",
+      [
+        "expo-location",
+        {
+          "locationWhenInUsePermission": "Allow ApnaDairy to use your location to calculate the delivery fee, show your home on the delivery map, and share the rider's live location during a delivery.",
+          "isAndroidBackgroundLocationEnabled": false,
+          "isIosBackgroundLocationEnabled": false
+        }
+      ],
+      "expo-image"
+    ],
+    "scheme": "apnadairy",
+    "slug": "apnadairy",
+    "userInterfaceStyle": "automatic",
+    "version": "1.2.1",
+    "icon": "./assets/icon.png",
+    "android": {
+      "adaptiveIcon": {
+        "foregroundImage": "./assets/adaptive-icon.png",
+        "backgroundColor": "#1f4d36"
+      },
+      "package": "com.hasnatfakhar.apnadairy",
+      "versionCode": 22
+    },
+    "web": {
+      "favicon": "./assets/favicon.png"
+    }
+  }
+}

@@ -38,6 +38,7 @@ const Farmers = lazy(() => import('./pages/manager/Farmers'))
 const FarmerDetail = lazy(() => import('./pages/manager/FarmerDetail'))
 const Inventory = lazy(() => import('./pages/manager/Inventory'))
 const ShopOrders = lazy(() => import('./pages/manager/ShopOrders'))
+const Chats = lazy(() => import('./pages/manager/Chats'))
 const IotReadings = lazy(() => import('./pages/manager/IotReadings'))
 const AiPricing = lazy(() => import('./pages/manager/AiPricing'))
 const Billing = lazy(() => import('./pages/manager/Billing'))
@@ -83,7 +84,7 @@ export default function App() {
           <Route path="/terms" element={<Legal kind="terms" />} />
           <Route path="/d/:token" element={<DriverJob />} />
 
-          <Route element={<ProtectedRoute allow={['farmer', 'customer']} />}>
+          <Route element={<ProtectedRoute allow={['farmer', 'customer', 'rider']} />}>
             <Route path="/mobile-only" element={<MobileOnly />} />
           </Route>
 
@@ -120,6 +121,7 @@ export default function App() {
               <Route path="farmers/:id" element={<MilkOnly><FarmerDetail /></MilkOnly>} />
               <Route path="inventory" element={<MilkOnly><Inventory /></MilkOnly>} />
               <Route path="orders" element={<ShopOrders />} />
+              <Route path="chats" element={<Chats />} />
               <Route path="iot" element={<MilkOnly><IotReadings /></MilkOnly>} />
               <Route path="ai-pricing" element={<MilkOnly><AiPricing /></MilkOnly>} />
               <Route path="billing" element={<Billing />} />

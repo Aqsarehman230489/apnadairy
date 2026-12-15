@@ -16,6 +16,25 @@ begin
   end if;
 end $$;
 
+-- the app's earlier test version (separate servers) added some tables and columns to this database by hand.
+-- a table with the same name but a different layout is kept under a new name (<name>_before53), so the
+-- tables below are made fresh. nothing is deleted.
+do $$
+declare t record;
+begin
+  for t in select * from (values ('rider_profiles', 'vehicle_type'), ('rider_documents', 'path'), ('customer_addresses', 'lng'),
+                                 ('cart_items', 'user_id'), ('ride_jobs', 'suggested_fare'), ('ride_offers', 'eta_min'),
+                                 ('chat_messages', 'sender_role')) v(tbl, col) loop
+    if to_regclass('public.' || t.tbl) is not null
+       and not exists (select 1 from information_schema.columns
+                        where table_schema = 'public' and table_name = t.tbl and column_name = t.col) then
+      execute format('alter table public.%I rename to %I', t.tbl,
+        t.tbl || case when to_regclass('public.' || t.tbl || '_before53') is null then '_before53' else '_before53_' || to_char(now(), 'HH24MISS') end);
+      raise notice 'kept the old % table as %_before53', t.tbl, t.tbl;
+    end if;
+  end loop;
+end $$;
+
 -- ---------- 1. riders ----------
 create table if not exists public.rider_profiles (
   user_id          uuid primary key references public.profiles(id) on delete cascade,
@@ -269,6 +288,57 @@ alter table public.shop_orders
   add column if not exists arrived_at     timestamptz,
   add column if not exists rider_rating   smallint,
   add column if not exists cancel_reason  text;
+-- columns that were added by hand before: make them text, fix old values, set the defaults
+do $$
+declare c text; f record;
+begin
+  foreach c in array array['delivery_type', 'payment_method', 'rider_step', 'note', 'cancel_reason'] loop
+    if exists (select 1 from information_schema.columns where table_schema = 'public' and table_name = 'shop_orders'
+                and column_name = c and data_type <> 'text') then
+      execute format('alter table public.shop_orders alter column %I type text using %I::text', c, c);
+    end if;
+  end loop;
+  alter table public.shop_orders drop constraint if exists shop_orders_payment;
+  alter table public.shop_orders drop constraint if exists shop_orders_delivery_type;
+  alter table public.shop_orders drop constraint if exists shop_orders_rider_step;
+  alter table public.shop_orders drop constraint if exists shop_orders_rider_rating;
+  update public.shop_orders set payment_method = case
+      when lower(trim(coalesce(payment_method, ''))) in ('bank_transfer', 'bank', 'bank transfer', 'banktransfer', 'transfer', 'online', 'easypaisa', 'jazzcash')
+      then 'bank_transfer' else 'cod' end
+   where payment_method is null or payment_method not in ('cod', 'bank_transfer');
+  update public.shop_orders set delivery_type = case
+      when lower(trim(coalesce(delivery_type, ''))) in ('pickup', 'pick_up', 'pick up', 'self_pickup', 'collect', 'collection', 'takeaway')
+      then 'pickup' else 'delivery' end
+   where delivery_type is null or delivery_type not in ('delivery', 'pickup');
+  update public.shop_orders set rider_step = null where rider_step is not null and rider_step not in ('finding', 'assigned', 'picked_up', 'arrived');
+  begin
+    update public.shop_orders set rider_rating = null where rider_rating is not null and (rider_rating < 1 or rider_rating > 5);
+  exception when others then
+    alter table public.shop_orders drop column rider_rating;
+    alter table public.shop_orders add column rider_rating smallint;
+  end;
+  alter table public.shop_orders alter column payment_method set default 'cod', alter column payment_method set not null;
+  alter table public.shop_orders alter column delivery_type set default 'delivery', alter column delivery_type set not null;
+  -- the rider is an ApnaDairy account: drop a link to any other table, clear ids that are not accounts
+  if exists (select 1 from information_schema.columns where table_schema = 'public' and table_name = 'shop_orders'
+              and column_name = 'rider_id' and data_type <> 'uuid') then
+    alter table public.shop_orders drop column rider_id;
+    alter table public.shop_orders add column rider_id uuid references public.profiles(id);
+  end if;
+  for f in select con.conname, con.confrelid from pg_constraint con
+            where con.conrelid = 'public.shop_orders'::regclass and con.contype = 'f'
+              and con.conkey = array[(select attnum from pg_attribute where attrelid = 'public.shop_orders'::regclass and attname = 'rider_id')]::smallint[] loop
+    if f.confrelid <> 'public.profiles'::regclass then
+      execute format('alter table public.shop_orders drop constraint %I', f.conname);
+    end if;
+  end loop;
+  update public.shop_orders o set rider_id = null where rider_id is not null and not exists (select 1 from public.profiles p where p.id = o.rider_id);
+  if not exists (select 1 from pg_constraint con where con.conrelid = 'public.shop_orders'::regclass and con.contype = 'f'
+                  and con.confrelid = 'public.profiles'::regclass
+                  and con.conkey = array[(select attnum from pg_attribute where attrelid = 'public.shop_orders'::regclass and attname = 'rider_id')]::smallint[]) then
+    alter table public.shop_orders add constraint shop_orders_rider_fk foreign key (rider_id) references public.profiles(id);
+  end if;
+end $$;
 do $$
 begin
   alter table public.shop_orders add constraint shop_orders_delivery_type check (delivery_type in ('delivery', 'pickup'));

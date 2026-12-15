@@ -28,7 +28,7 @@ const STR = {
   rider: { en: 'Rider', ur: 'رائیڈر' },
   journey: { en: 'Journey', ur: 'سفر' },
   updates: { en: 'Updates', ur: 'تازہ ترین' },
-  rateDelivery: { en: 'Rate delivery', ur: 'ڈیلیوری کی درجہ بندی کریں' },
+  rateDelivery: { en: 'Rate your order', ur: 'ڈیلیوری کی درجہ بندی کریں' },
   refresh: { en: 'Refresh status', ur: 'صورتحال تازہ کریں' },
   callRider: { en: 'Call Rider', ur: 'رائیڈر کو کال کریں' },
   messageRider: { en: 'Message Rider', ur: 'رائیڈر کو پیغام بھیجیں' },
@@ -352,7 +352,7 @@ export default function TrackOrderScreen() {
           <>
             <Text style={[styles.sectionTitle, { color: c.text }]}>{t(STR.rateDelivery)}</Text>
             <Card style={{ backgroundColor: c.card }}>
-              <RateDelivery deliveryId={delivery.delivery_id} />
+              <RateDelivery orderId={delivery.order_id ?? delivery.delivery_id} />
             </Card>
           </>
         ) : null}

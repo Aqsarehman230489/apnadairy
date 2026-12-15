@@ -37,6 +37,8 @@ export function shopOut(r: Row, idKey = 'shop_id'): ManagerOut {
     image_url: photo,
     latitude: r.latitude ?? null,
     longitude: r.longitude ?? null,
+    rating: r.rating != null ? Number(r.rating) : null,
+    review_count: r.review_count != null ? Number(r.review_count) : 0,
   };
 }
 

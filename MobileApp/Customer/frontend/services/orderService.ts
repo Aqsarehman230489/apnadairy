@@ -277,7 +277,16 @@ export async function fetchOrders(status?: OrderStatus): Promise<Order[]> {
 }
 
 /** After delivery: rate the shop (shown on the shop page) and the rider. */
+/** What is still open to rate on a delivered order: the shop always, the rider when one delivered it. */
+export async function getRatingState(orderId: string): Promise<{ shopRated: boolean; riderRated: boolean; hasRider: boolean }> {
+  const [r, o] = await Promise.all([
+    sb().from('shop_reviews').select('id').eq('order_id', orderId).maybeSingle(),
+    sb().from('shop_orders').select('rider_id, rider_rating').eq('id', orderId).maybeSingle(),
+  ]);
+  return { shopRated: !!r.data, riderRated: o.data?.rider_rating != null, hasRider: !!o.data?.rider_id };
+}
+
 export async function rateOrder(orderId: string, shopRating: number, comment?: string, riderRating?: number): Promise<void> {
-  await rpc('add_review', { p_order: orderId, p_rating: shopRating, p_comment: comment?.trim() || null });
-  if (riderRating) await rpc('rate_rider', { p_order: orderId, p_rating: riderRating }).catch(() => undefined);
+  if (shopRating) await rpc('add_review', { p_order: orderId, p_rating: shopRating, p_comment: comment?.trim() || null });
+  if (riderRating) await rpc('rate_rider', { p_order: orderId, p_rating: riderRating });
 }

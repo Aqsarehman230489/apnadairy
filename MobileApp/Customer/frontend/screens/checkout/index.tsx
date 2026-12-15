@@ -330,19 +330,19 @@ export default function CheckoutScreen() {
   // v4: the fulfilment choice (pickup/delivery) and the delivery fee ride
   // the typed checkout fields (CheckoutIn + order_service) AND the note,
   // so the order record and the human-readable note always agree.
+  // The shop's website already shows pickup or delivery and the rider's fare,
+  // so the note carries only the delivery time (when not "now") and the
+  // customer's own comment.
   const deliveryNote = useCallback((): string => {
-    let note: string;
-    if (fulfilment === 'pickup') note = 'Fulfilment: Pickup (fee Rs 0)';
-    else if (feeAmount != null && feeDistanceKm != null) note = `Fulfilment: Delivery — ${feeDistanceKm.toFixed(1)} km, fee Rs ${feeAmount}`;
-    else note = 'Fulfilment: Delivery (fee to be confirmed by manager)';
-    if (delivery === 'fast') note += ' | Delivery: Fast delivery (express)';
-    else if (delivery === 'schedule') {
+    const parts: string[] = [];
+    if (fulfilment === 'delivery' && delivery === 'fast') parts.push('Fast delivery please');
+    else if (fulfilment === 'delivery' && delivery === 'schedule') {
       const dateLabel = scheduleDates.find((d) => d.iso === scheduleDate)?.label ?? scheduleDate;
-      note += ` | Delivery: Scheduled — ${dateLabel}, ${scheduleSlot}`;
-    } else note += ' | Delivery: Now (immediate)';
-    if (orderComment) note += ` | Comment: ${orderComment}`;
-    return note;
-  }, [fulfilment, feeAmount, feeDistanceKm, delivery, scheduleDate, scheduleSlot, scheduleDates, orderComment]);
+      parts.push(`Deliver on ${dateLabel}, ${scheduleSlot}`);
+    }
+    if (orderComment) parts.push(orderComment);
+    return parts.join(' · ');
+  }, [fulfilment, delivery, scheduleDate, scheduleSlot, scheduleDates, orderComment]);
 
   const load = useCallback(async () => {
     setLoading(true);

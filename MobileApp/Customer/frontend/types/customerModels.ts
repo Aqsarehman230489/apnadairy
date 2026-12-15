@@ -22,6 +22,9 @@ export interface ManagerOut {
   profile_photo_url?: string | null;
   latitude?: number | null;
   longitude?: number | null;
+  // customer reviews of the shop (the same stars the website shows)
+  rating?: number | null;
+  review_count?: number | null;
 }
 
 // One shop storefront: GET /marketplace/shops/{manager_id}.

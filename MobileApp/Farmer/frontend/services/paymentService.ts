@@ -11,6 +11,8 @@ export interface PaymentRecord extends Payment {
   farmerNote: string | null;
   collections: number;
   answeredAt: string | null;
+  /** ApnaDairy's decision on a disputed payment: paid, not_paid, or null while open */
+  settledOutcome: 'paid' | 'not_paid' | null;
 }
 
 export interface PaymentSummary {
@@ -51,6 +53,7 @@ function mapPayment(p: Row): PaymentRecord {
     farmerNote: p.farmer_note ?? null,
     collections: Number(p.collections ?? 0),
     answeredAt: p.answered_at ?? null,
+    settledOutcome: p.settled_outcome ?? null,
   };
 }
 

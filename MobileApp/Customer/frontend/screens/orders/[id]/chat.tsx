@@ -20,6 +20,7 @@ import { useTheme } from '@shared/theme/ThemeContext';
 import { useLanguage } from '@shared/i18n/LanguageContext';
 import { ErrorPopup } from '@shared/components/common/ErrorPopup';
 import {
+  getRiderMessages,
   sendRiderMessage,
   type RiderMessage,
 } from '@customer/services/riderService';
@@ -107,7 +108,8 @@ export default function RiderChatScreen() {
         setMessages([]);
         setDraft('');
       } else {
-        setMessages(delivery.messages ?? []);
+        // the thread itself: the customer, the shop and the rider all write here
+        setMessages(await getRiderMessages(orderId).catch(() => delivery.messages ?? []));
       }
       setError(null);
     } catch (e) {

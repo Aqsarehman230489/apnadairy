@@ -34,6 +34,7 @@ import {
   View,
 } from 'react-native';
 import { Screen } from '@shared/components/common/Screen';
+import { RateCenter } from '@farmer/components/RateCenter';
 import { PictureImage, pickPhoto } from '@shared/components/common/PictureImage';
 import { getFarmerStats } from '@farmer/services/dashboardService';
 import { getMe } from '@shared/services/authService';
@@ -337,6 +338,11 @@ export default function ManagersScreen() {
           You sell your milk only to this manager. To change managers, please contact ApnaDairy.
         </Text>
       </Card>
+      {(req.manager as any)?.id ? (
+        <Card style={S.noteCard}>
+          <RateCenter centerId={(req.manager as any).id} />
+        </Card>
+      ) : null}
       {browsing ? renderPick(true) : null}
       <View style={S.spacer} />
     </ScrollView>
@@ -573,6 +579,9 @@ export default function ManagersScreen() {
                     <Text style={[S.sub, { marginTop: 0, flex: 1 }]}>{[m.address, m.city].filter(Boolean).join(', ') || m.city}{m.distance_km != null ? ` · ${m.distance_km.toFixed(1)} km` : ''}</Text>
                   </View>
                   {m.phone ? <Text style={S.sub}>{m.phone}</Text> : null}
+                  <Text style={[S.sub, { color: c.accentText }]}>
+                    {m.reviews ? `★ ${Number(m.rating ?? 0).toFixed(1)} · rated by ${m.reviews} ${m.reviews === 1 ? 'farmer' : 'farmers'}` : 'No ratings yet'}
+                  </Text>
                   </Pressable>
                   <View style={S.gap} />
                   <AppButton

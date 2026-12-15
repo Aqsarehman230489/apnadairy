@@ -51,6 +51,8 @@ const STR = {
   send: { en: 'Send to my center', ur: 'سینٹر کو بھیجیں' },
   cancel: { en: 'Cancel', ur: 'منسوخ' },
   disputedNote: { en: 'You told your center this payment did not arrive. ApnaDairy support can also see it.', ur: 'آپ نے سینٹر کو بتایا کہ یہ رقم نہیں ملی۔ اپنا ڈیری سپورٹ بھی اسے دیکھ سکتی ہے۔' },
+  settledPaid: { en: 'ApnaDairy checked the proof: this payment reached you.', ur: 'اپنا ڈیری نے ثبوت دیکھا: یہ رقم آپ کو مل گئی تھی۔' },
+  settledNotPaid: { en: 'ApnaDairy checked: you were not paid. Your center has to pay this milk again.', ur: 'اپنا ڈیری نے دیکھا: آپ کو رقم نہیں ملی۔ سینٹر کو یہ دودھ دوبارہ ادا کرنا ہوگا۔' },
   confirmedNote: { en: 'You confirmed this money reached you.', ur: 'آپ نے تصدیق کی کہ رقم مل گئی۔' },
   reference: { en: 'Transaction id', ur: 'ٹرانزیکشن آئی ڈی' },
 };
@@ -251,7 +253,12 @@ export default function PaymentDetailScreen(): React.JSX.Element {
         )}
         {payment.rawStatus === 'confirmed' && (
           <View style={S.note}>
-            <Text style={S.noteText}>{t(STR.confirmedNote)}</Text>
+            <Text style={S.noteText}>{payment.settledOutcome === 'paid' ? t(STR.settledPaid) : t(STR.confirmedNote)}</Text>
+          </View>
+        )}
+        {payment.settledOutcome === 'not_paid' && (
+          <View style={S.note}>
+            <Text style={S.noteText}>{t(STR.settledNotPaid)}</Text>
           </View>
         )}
       </ScrollView>

@@ -152,3 +152,9 @@ The database already does these, and its error message says why:
 - Suspended accounts.
 
 Keep the app's own checks for a quick hint only.
+
+## Farmer details stay in step (supabase/54_farmer_sync.sql)
+
+When a farmer changes their name, phone, village, milk type or number of animals in the app, the copy their
+milk center keeps (`farmers`) follows, so the website shows the same details. Run it once after 53; it also
+fixes copies that were already out of date. Safe to run again.

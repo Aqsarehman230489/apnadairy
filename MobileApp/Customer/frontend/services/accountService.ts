@@ -178,18 +178,31 @@ export async function getComplaint(id: string): Promise<Complaint> {
 
 const TOPIC: Record<string, string> = { quality: 'quality', rider: 'order', order: 'order', payment: 'payment' };
 
+/** The app shows order numbers as "#5E1214A1" (the start of the id). Turn what the customer typed into the full id. */
+async function resolveOrderId(typed?: string): Promise<string | null> {
+  const v = (typed ?? '').trim().replace(/^#/, '').toLowerCase();
+  if (!v) return null;
+  if (/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/.test(v)) return v;
+  const uid = await myId();
+  const { data: rows } = await sb().from('shop_orders').select('id').eq('customer_id', uid).order('created_at', { ascending: false }).limit(200);
+  const hit = (rows ?? []).find((r: { id: string }) => r.id.startsWith(v));
+  if (!hit) throw new Error('We could not find that order number. Copy it from your Orders page, or leave it empty.');
+  return hit.id;
+}
+
 /** A complaint about an order also goes to that shop, so it can answer. */
 export async function createComplaint(
   data: { order_id?: string; category: ComplaintCategory; subject: string; description: string },
   photo?: UploadFile,
 ): Promise<Complaint> {
   const subject = data.subject.trim() || (data.category === 'rider' ? 'Problem with the rider' : 'Problem with my order');
+  const orderId = await resolveOrderId(data.order_id);
   const id = await rpc<string>('open_ticket', {
     p_topic: TOPIC[data.category] ?? 'other',
     p_subject: subject.slice(0, 120),
     p_body: data.description.trim().slice(0, 2000),
     p_bulk_order_id: null,
-    p_shop_order_id: data.order_id || null,
+    p_shop_order_id: orderId,
     p_center_id: null,
   });
   if (photo) {

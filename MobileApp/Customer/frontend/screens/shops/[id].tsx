@@ -174,6 +174,11 @@ export default function ShopScreen(): React.JSX.Element {
                       {manager.address}
                     </Text>
                   ) : null}
+                  <Text style={{ fontFamily: 'BricolageGrotesque_600SemiBold', fontSize: 13, color: c.accent, marginTop: 4 }}>
+                    {manager?.review_count
+                      ? `★ ${Number(manager.rating ?? 0).toFixed(1)} · ${manager.review_count} ${manager.review_count === 1 ? 'review' : 'reviews'}`
+                      : 'No reviews yet'}
+                  </Text>
                 </View>
               </View>
               <View style={{ marginTop: 12 }}>

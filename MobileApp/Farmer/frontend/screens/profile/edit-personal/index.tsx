@@ -19,7 +19,7 @@ const STR = {
   subtitle: { en: 'Update your personal information', ur: 'اپنی ذاتی معلومات اپ ڈیٹ کریں' },
   fullName: { en: 'Full Name', ur: 'پورا نام' },
   phone: { en: 'Phone Number', ur: 'فون نمبر' },
-  helper: { en: 'Use the 0300-1234567 format.', ur: '0300-1234567 کی شکل استعمال کریں۔' },
+  helper: { en: 'A mobile number like 0300-1234567.', ur: '0300-1234567 کی شکل استعمال کریں۔' },
   save: { en: 'Save', ur: 'محفوظ کریں' },
   saved: { en: 'Saved successfully.', ur: 'کامیابی سے محفوظ ہو گیا۔' },
 };
@@ -57,7 +57,7 @@ export default function EditPersonalScreen() {
   /** Validate then save. */
   const onSave = async () => {
     if (!name.trim()) { setError('Please enter your full name.'); return; }
-    if (!/^03\d{2}-\d{7}$/.test(phone.trim())) { setError('Please enter the phone number in the 0300-1234567 format.'); return; }
+    if (!/^03\d{9}$/.test(phone.replace(/[\s-]/g, ''))) { setError('Please enter an 11-digit mobile number like 0300-1234567.'); return; }
     setError(null);
     setSaving(true);
     try {

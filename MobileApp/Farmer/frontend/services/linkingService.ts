@@ -177,6 +177,13 @@ export async function leaveCenter(reason: string): Promise<void> {
   await rpc('leave_center', { p_reason: reason.trim().slice(0, 300) });
 }
 
+/** The farmer's own rating of a center, if they gave one. */
+export async function getMyCenterRating(centerId: string): Promise<{ rating: number; comment: string | null } | null> {
+  const uid = await myId();
+  const { data } = await sb().from('center_reviews').select('rating, comment').eq('area_manager_id', centerId).eq('farmer_id', uid).maybeSingle();
+  return data ? { rating: Number(data.rating), comment: data.comment ?? null } : null;
+}
+
 /** Rate a center 1 to 5 (one review per center; sending again changes it). */
 export async function rateCenter(centerId: string, rating: number, comment?: string): Promise<void> {
   await rpc('rate_center', { p_center: centerId, p_rating: rating, p_comment: comment?.trim() || null });

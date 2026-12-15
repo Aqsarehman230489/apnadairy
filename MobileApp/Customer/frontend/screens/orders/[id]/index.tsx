@@ -36,7 +36,7 @@ const STR = {
   timeline: { en: 'Delivery timeline', ur: 'ڈیلیوری کی صورتحال' },
   updates: { en: 'Updates', ur: 'تازہ ترین' },
   paymentReceipt: { en: 'Payment receipt', ur: 'ادائیگی کی رسید' },
-  rateDelivery: { en: 'Rate delivery', ur: 'ڈیلیوری کی درجہ بندی کریں' },
+  rateDelivery: { en: 'Rate your order', ur: 'ڈیلیوری کی درجہ بندی کریں' },
   track: { en: 'Track Delivery', ur: 'ڈیلیوری دیکھیں' },
   reorder: { en: 'Reorder', ur: 'دوبارہ آرڈر کریں' },
   cancelOrder: { en: 'Cancel Order', ur: 'آرڈر منسوخ کریں' },
@@ -506,11 +506,11 @@ export default function OrderDetailScreen() {
           ) : null}
         </View>
 
-        {order.status === 'delivered' && deliveryId ? (
+        {order.status === 'delivered' ? (
           <>
             <Text style={[styles.sectionTitle, { color: c.text }]}>{t(STR.rateDelivery)}</Text>
             <Card style={{ backgroundColor: c.card }}>
-              <RateDelivery deliveryId={deliveryId} />
+              <RateDelivery orderId={order.id} />
             </Card>
           </>
         ) : null}

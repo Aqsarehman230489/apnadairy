@@ -77,7 +77,8 @@ export async function startGoogleOAuth(): Promise<GoogleOAuthOutcome> {
       if (typeof window === 'undefined' || !window.location) {
         throw new Error('Google sign-in is not available in this browser. Please try again.');
       }
-      window.location.assign(data.url);
+      // Google cannot open inside the laptop phone frame, so the whole page goes there and comes back
+      (window.top ?? window).location.assign(data.url);
       await new Promise<void>(() => {});
       throw new Error('Google sign-in could not start.');
     }

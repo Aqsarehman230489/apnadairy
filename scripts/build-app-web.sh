@@ -19,4 +19,17 @@ for f in pathlib.Path(sys.argv[1]).rglob('*'):
         im.save(f, optimize=True) if f.suffix.lower() == '.png' else im.save(f, quality=82, optimize=True)
 PY
 rm -f "$root/public/app/metadata.json"
+# on a laptop the app opens inside a phone frame (phone.html); on a phone, or inside the frame, it runs as it is
+cp "$root/MobileApp/frontend/web/phone.html" "$root/public/app/phone.html"
+python3 - "$root/public/app/index.html" <<'PY'
+import sys
+p = sys.argv[1]; s = open(p).read()
+js = ("<script>(function(){try{if(window.self!==window.top)return;if(window.innerWidth<700)return;"
+      "if(/[?&]noframe/.test(location.search))return;"
+      "location.replace('/app/phone.html?path='+encodeURIComponent(location.pathname+location.search+location.hash));"
+      "}catch(e){}})();</script>")
+if 'phone.html?path=' not in s:
+    s = s.replace('<head>', '<head>\n    ' + js, 1)
+open(p, 'w').write(s)
+PY
 du -sh "$root/public/app"

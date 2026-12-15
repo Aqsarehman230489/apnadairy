@@ -103,6 +103,7 @@ interface OfferView {
   spoilageRisk: string | null;
   freshnessHours: number | null;
   deviceSerial: string | null;
+  waterPct?: number | null;
 }
 
 // Refusal reasons shown as chips on the decline dialog (STR keys).
@@ -147,6 +148,7 @@ function fromSaleRow(s: SaleRecord): OfferView {
     spoilageRisk: s.spoilage_risk ?? null,
     freshnessHours: s.freshness_hours ?? null,
     deviceSerial: s.device_serial ?? null,
+    waterPct: s.water_pct ?? null,
   };
 }
 
@@ -325,56 +327,22 @@ export default function OfferDetailScreen() {
           </View>
         </Card>
 
-        {/* (b) AI freshness score — card + ring + grade chip share the
-            grade tint identity. */}
-        <Card style={[S.cardBorder, { backgroundColor: grade.tint, borderColor: grade.hue }]}>
-          <Text style={S.cardTitle}>{t(STR.aiReport)}</Text>
-          <View style={S.aiRow}>
-            <View style={[S.ring, { borderColor: grade.hue, backgroundColor: grade.tint }]}>
-              <Text style={[S.ringScore, { color: grade.fg }]}>
-                {offer.freshnessScore != null ? Math.round(offer.freshnessScore) : '—'}
-              </Text>
-              <Text style={S.ringSub}>/ 100</Text>
-            </View>
-            <View style={S.aiInfo}>
-              <Text style={S.aiLabel}>{t(STR.freshness)}</Text>
-              <View style={[S.gradeChip, { backgroundColor: grade.tint, borderColor: grade.hue }]}>
-              <Text style={[S.aiHint, { color: grade.fg }]}>
-                {offer.freshnessScore != null && offer.freshnessScore >= 85
-                  ? t(STR.excellent)
-                  : offer.freshnessScore != null && offer.freshnessScore >= 70
-                    ? t(STR.average)
-                    : offer.freshnessScore != null
-                      ? t(STR.belowAvg)
-                      : t(STR.scoreNA)}
-              </Text>
-              </View>
-            </View>
-          </View>
-        </Card>
-
-        {/* Aqsa web parity: ONE AI decision for this tested sale */}
+        {/* the AI decision, then the three numbers that matter: water, shelf life, freshness */}
         <AiDecisionBanner decision={offer.aiDecision} />
-
-        {/* Aqsa web parity: real IoT readings from the manager's device test */}
-        <Card style={[S.cardBorder, { backgroundColor: c.surfaceAlt, borderColor: c.gBlue }]}>
-          <Text style={S.cardTitle}>{t(STR.iotResult)}</Text>
-          {offer.temperatureC == null && offer.ph == null && offer.ecMs == null && offer.tdsPpm == null ? (
-            <Text style={S.sub}>{t(STR.notTested)}</Text>
-          ) : (
-            <>
-              {offer.temperatureC != null ? <Text style={S.reading}>{t(STR.temperature)}: {offer.temperatureC} °C</Text> : null}
-              {offer.ph != null ? <Text style={S.reading}>pH: {offer.ph}</Text> : null}
-              {offer.ecMs != null ? <Text style={S.reading}>EC: {offer.ecMs} mS/cm</Text> : null}
-              {offer.tdsPpm != null ? <Text style={S.reading}>TDS: {offer.tdsPpm} ppm</Text> : null}
-              {offer.quality ? <Text style={S.reading}>{t(STR.quality)}: {offer.quality}</Text> : null}
-              {offer.adulterationRisk ? <Text style={S.reading}>{t(STR.adulteration)}: {offer.adulterationRisk}</Text> : null}
-              {offer.spoilageRisk ? <Text style={S.reading}>{t(STR.spoilage)}: {offer.spoilageRisk}</Text> : null}
-              {offer.freshnessHours != null ? <Text style={S.reading}>{t(STR.staysFresh)} {offer.freshnessHours} {t(STR.hours)}</Text> : null}
-              {offer.deviceSerial ? <Text style={S.reading}>{t(STR.device)}: {offer.deviceSerial}</Text> : null}
-            </>
-          )}
-        </Card>
+        {offer.freshnessScore != null || offer.waterPct != null || offer.freshnessHours != null ? (
+          <View style={S.tiles}>
+            {[
+              [offer.waterPct != null ? `${Math.max(0, Math.round(offer.waterPct))}%` : '—', t({ en: 'Water added', ur: 'پانی کی ملاوٹ' }), (offer.waterPct ?? 0) >= 10],
+              [offer.freshnessHours != null ? `${Math.round(offer.freshnessHours)} h` : '—', t({ en: 'Shelf life', ur: 'تازہ رہے گا' }), offer.freshnessHours != null && offer.freshnessHours < 6],
+              [offer.freshnessScore != null ? `${Math.round(offer.freshnessScore)}/100` : '—', t(STR.freshness), offer.freshnessScore != null && offer.freshnessScore < 60],
+            ].map(([value, label, bad]) => (
+              <View key={String(label)} style={[S.tile, { backgroundColor: c.surfaceAlt, borderColor: c.border }]}>
+                <Text style={[S.tileValue, { color: bad ? c.redText : c.text }]}>{String(value)}</Text>
+                <Text style={[S.tileLabel, { color: c.textMuted }]}>{String(label)}</Text>
+              </View>
+            ))}
+          </View>
+        ) : null}
 
         {/* (c) AI price — yellow deal card: the number the farmer decides on */}
         <Card style={[S.priceCard, { backgroundColor: c.yellowTint, borderColor: c.gYellow }]}>
@@ -496,6 +464,10 @@ export default function OfferDetailScreen() {
 }
 
 const makeStyles = (c: ReturnType<typeof useTheme>['colors']) => StyleSheet.create({
+    tiles: { flexDirection: 'row', gap: 8, marginBottom: 12 },
+    tile: { flex: 1, borderWidth: 1, borderRadius: 16, paddingVertical: 14, alignItems: 'center' },
+    tileValue: { fontFamily: 'BricolageGrotesque_700Bold', fontSize: 20 },
+    tileLabel: { fontFamily: 'BricolageGrotesque_400Regular', fontSize: 12, marginTop: 4, textAlign: 'center' },
   scroll: { paddingBottom: 8 },
   center: { flex: 1, alignItems: 'center', justifyContent: 'center' },
   back: { fontSize: 16, color: c.blueText, fontWeight: '700', marginBottom: 12 },

@@ -1,7 +1,8 @@
 {
   "expo": {
     "experiments": {
-      "typedRoutes": true
+      "typedRoutes": true,
+      "baseUrl": "/app"
     },
     "name": "ApnaDairy",
     "orientation": "portrait",
@@ -43,7 +44,11 @@
       "versionCode": 23
     },
     "web": {
-      "favicon": "./assets/favicon.png"
+      "favicon": "./assets/favicon.png",
+      "output": "single",
+      "bundler": "metro",
+      "name": "ApnaDairy app",
+      "themeColor": "#07301f"
     }
   }
 }

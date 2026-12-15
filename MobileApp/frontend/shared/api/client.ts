@@ -82,6 +82,8 @@ export function getSupabaseClient(): SupabaseClient {
   }
   _sb = createClient(url, anonKey, {
     auth: {
+      // its own key: on the website's address (/app) the app must not share the website's login
+      storageKey: 'apnadairy-app-auth',
       storage: isWeb ? undefined : supabaseSecureStoreAdapter,
       autoRefreshToken: true,
       persistSession: true,
@@ -162,7 +164,9 @@ export async function clearPendingAuthRole(): Promise<void> {
  */
 export function getAuthCallbackUrl(): string {
   if (Platform.OS === 'web' && typeof window !== 'undefined' && window.location?.origin) {
-    return `${window.location.origin}/auth/callback`;
+    // the web version lives under /app on the website
+    const base = window.location.pathname.startsWith('/app') ? '/app' : '';
+    return `${window.location.origin}${base}/auth/callback`;
   }
   return 'apnadairy://auth/callback';
 }

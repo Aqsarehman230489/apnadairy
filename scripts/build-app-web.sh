@@ -1,0 +1,22 @@
+#!/usr/bin/env bash
+# builds the web version of the ApnaDairy app into public/app, so the website serves it at /app
+# (for showing the app on a laptop). run from the repo root: bash scripts/build-app-web.sh
+set -euo pipefail
+root="$(cd "$(dirname "$0")/.." && pwd)"
+cd "$root/MobileApp/frontend"
+export EXPO_PUBLIC_SUPABASE_URL=https://aquatwwnpvnmirkqnhlp.supabase.co
+export EXPO_PUBLIC_SUPABASE_ANON_KEY="$(node -e "console.log(require('./eas.json').build.production.env.EXPO_PUBLIC_SUPABASE_ANON_KEY)")"
+export CI=1
+rm -rf "$root/public/app"
+npx expo export --platform web --output-dir "$root/public/app"
+# the product photos are 2 to 3 MB each: make them small enough for a browser
+python3 - "$root/public/app" <<'PY'
+import sys, pathlib
+from PIL import Image
+for f in pathlib.Path(sys.argv[1]).rglob('*'):
+    if f.suffix.lower() in ('.png', '.jpg', '.jpeg') and f.stat().st_size > 300_000:
+        im = Image.open(f); im.thumbnail((900, 900))
+        im.save(f, optimize=True) if f.suffix.lower() == '.png' else im.save(f, quality=82, optimize=True)
+PY
+rm -f "$root/public/app/metadata.json"
+du -sh "$root/public/app"

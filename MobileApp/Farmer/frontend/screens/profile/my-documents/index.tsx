@@ -23,6 +23,7 @@ const STR = {
   noDocs: { en: 'No documents yet', ur: 'ابھی تک کوئی دستاویز نہیں' },
   noDocsMsg: { en: 'Your uploaded photos will appear here.', ur: 'آپ کی اپ لوڈ کردہ تصاویر یہاں نظر آئیں گی۔' },
   submitted: { en: 'Submitted', ur: 'جمع کر دی گئی' },
+  missing: { en: 'Not uploaded', ur: 'اپ لوڈ نہیں ہوئی' },
   hint: { en: 'ApnaDairy reviews your documents and approves your verification.', ur: 'اپنا ڈیری آپ کی دستاویزات کا جائزہ لے کر آپ کی تصدیق منظور کرتا ہے۔' },
   cnicFront: { en: 'CNIC (Front)', ur: 'شناختی کارڈ (سامنے)' },
   cnicBack: { en: 'CNIC (Back)', ur: 'شناختی کارڈ (پیچھے)' },
@@ -49,7 +50,7 @@ function DocRow({ doc }: { doc: DocumentInfo }) {
       <View style={S.row}>
         <FarmerIconDisc name="document-text-outline" size={44} />
         <Text style={[S.label, { flex: 1 }]}>{KIND_LABEL_KEY[doc.kind] ? t(STR[KIND_LABEL_KEY[doc.kind]]) : doc.kind}</Text>
-        <StatusBadge status="SUBMITTED" label={t(STR.submitted)} />
+        {doc.path ? <StatusBadge status="SUBMITTED" label={t(STR.submitted)} /> : <StatusBadge status="PENDING" label={t(STR.missing)} />}
       </View>
     </Card>
   );

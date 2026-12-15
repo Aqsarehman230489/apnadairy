@@ -7,13 +7,22 @@ import type { AppNotification, Complaint } from '@farmer/types/farmerModels';
 
 type Row = Record<string, any>;
 
+const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+/** "15 Dec, 10:50 pm" in the phone's own time. */
+function niceDate(v: string | null | undefined): string {
+  const d = v ? new Date(v) : null;
+  if (!d || Number.isNaN(d.getTime())) return '';
+  const h = d.getHours();
+  return `${d.getDate()} ${MONTHS[d.getMonth()]}, ${h % 12 || 12}:${String(d.getMinutes()).padStart(2, '0')} ${h < 12 ? 'am' : 'pm'}`;
+}
+
 function mapNotification(n: Row): AppNotification {
   return {
     id: n.id,
     title: n.title,
     message: n.body ?? '',
     type: n.kind ?? 'info',
-    date: n.created_at,
+    date: niceDate(n.created_at),
     read: !!n.read_at,
   };
 }

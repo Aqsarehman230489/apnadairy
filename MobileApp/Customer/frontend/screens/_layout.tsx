@@ -20,6 +20,7 @@ import { ColorValue } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { AnimatedTabIcon } from '@shared/components/common/Animated';
 import { useTheme } from '@shared/theme/ThemeContext';
+import { useRoleGuard } from '@shared/services/roleGuard';
 import { useLanguage } from '@shared/i18n/LanguageContext';
 import { font } from '@shared/theme/theme';
 import { useTabBarMetrics, TAB_SCENE_BOTTOM_PADDING } from '@shared/utils/tabBar';
@@ -39,6 +40,7 @@ function makeIcon(iconName: string, iconNameOutline: string) {
 }
 
 export default function CustomerTabsLayout() {
+  useRoleGuard('customer');
   const { colors: c } = useTheme();
   const { t } = useLanguage();
   const { tabBarHeight, tabBarPaddingBottom } = useTabBarMetrics();
@@ -135,7 +137,7 @@ export default function CustomerTabsLayout() {
       <Tabs.Screen name="profile/language" options={{ href: null }} />
       <Tabs.Screen name="profile/security" options={{ href: null }} />
       <Tabs.Screen name="profile/appearance" options={{ href: null }} />
-      <Tabs.Screen name="verification" options={{ href: null }} />
+      <Tabs.Screen name="account-verification" options={{ href: null }} />
       <Tabs.Screen name="wishlist" options={{ href: null }} />
       <Tabs.Screen name="manager-chat" options={{ href: null }} />
     </Tabs>

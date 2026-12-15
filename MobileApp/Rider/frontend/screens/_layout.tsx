@@ -12,6 +12,7 @@ import { ColorValue } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { AnimatedTabIcon } from '@shared/components/common/Animated';
 import { useTheme } from '@shared/theme/ThemeContext';
+import { useRoleGuard } from '@shared/services/roleGuard';
 import { useLanguage } from '@shared/i18n/LanguageContext';
 import { STR_COMMON } from '@shared/i18n/common';
 import { useTabBarMetrics, TAB_SCENE_BOTTOM_PADDING } from '@shared/utils/tabBar';
@@ -38,6 +39,7 @@ function makeIcon(iconName: string, iconNameOutline: string) {
 }
 
 export default function RiderTabsLayout() {
+  useRoleGuard('rider');
   const { colors: c } = useTheme();
   const { t } = useLanguage();
   const { tabBarHeight, tabBarPaddingBottom } = useTabBarMetrics();

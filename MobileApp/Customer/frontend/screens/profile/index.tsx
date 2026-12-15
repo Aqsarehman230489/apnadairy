@@ -163,7 +163,7 @@ export default function CustomerProfileScreen() {
     { label: STR.addresses, hint: STR.addressesHint, route: '/(customer)/profile/addresses' },
     { label: STR.payments, hint: STR.paymentsHint, route: '/(customer)/profile/payments' },
     { label: STR.complaints, hint: STR.complaintsHint, route: '/(customer)/profile/complaints' },
-    { label: STR.verification, hint: STR.verificationHint, route: '/(customer)/verification' },
+    { label: STR.verification, hint: STR.verificationHint, route: '/(customer)/account-verification' },
     { label: STR.permanent, hint: STR.permanentHint, route: '/(customer)/permanent' },
   ];
   const SETTINGS: MenuItem[] = [
@@ -238,7 +238,7 @@ export default function CustomerProfileScreen() {
                 {t(statusEntry(status))}
               </Text>
               {!verified && (
-                <Pressable onPress={() => router.push('/(customer)/verification' as never)}>
+                <Pressable onPress={() => router.push('/(customer)/account-verification' as never)}>
                   <Text style={styles.bannerLink}>{t(STR.completeVerification)}</Text>
                 </Pressable>
               )}

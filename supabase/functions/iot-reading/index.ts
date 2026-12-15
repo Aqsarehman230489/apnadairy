@@ -456,13 +456,14 @@ export function analyzeMilk(A: MilkAi, reading: MilkReading, milkType: string, o
 
 // --- demo-readings-start ---
 // sample readings: only while an admin has switched a device to sample readings (iot_devices.demo_readings), a test does not read firebase.
-// each new milk gets a random sample (mostly fresh, sometimes a problem); testing the same milk again within
-// 30 minutes keeps that milk and only the small sensor noise changes. the values follow the milk type's normal
-// ranges in the ai's settings (milk_baselines.json), so the ai answers the way it would for that milk.
+// every sample is good, fresh milk that the ai accepts (for the demo); testing the same milk again within 30 minutes keeps
+// that milk and only the small sensor noise changes. the values sit inside the milk type's fresh ranges in the ai's
+// settings (milk_baselines.json), away from the edges, so the noise never pushes them out.
+// the problem kinds below are kept for testing the ai by hand: put them back in DEMO_MIX to get a mix again.
 export type DemoMilk = { kind: string; ph: number; ec25: number; temp: number }
 const DEMO_MIX: Record<string, [string, number][]> = {
-  collection: [['fresh', 60], ['getting_old', 14], ['watered', 11], ['little_water', 5], ['near_sour', 4], ['sour', 4], ['mastitis', 2]],
-  stock: [['fresh', 70], ['getting_old', 25], ['sour', 5]],
+  collection: [['fresh', 100]],   // a mix to test the ai: [['fresh', 60], ['getting_old', 14], ['watered', 11], ['little_water', 5], ['near_sour', 4], ['sour', 4], ['mastitis', 2]]
+  stock: [['fresh', 100]],        // a mix: [['fresh', 70], ['getting_old', 25], ['sour', 5]]
 }
 const uni = (a: number, b: number) => a + Math.random() * (b - a)
 function gauss() {
@@ -657,7 +658,8 @@ Deno.serve(async (req) => {
             .eq('device_serial', device.serial).eq('status', 'ok').order('received_at', { ascending: false }).limit(1).maybeSingle()
           const res = analyzeMilk(A, { ph: r.ph, tds: tdsForAi, temp: r.temperature_c }, milkType, {
             hoursSinceListing: hoursOf(body.hours), storageTempC: Number(st?.storage_temp_c ?? 4),
-            deviceCal: { serial: device.serial, ph_offset: Number(device.ph_offset ?? 0), ec25_gain: Number(device.ec25_gain ?? 1) },
+            // sample milk is already "true" milk: the real probes' calibration does not apply to it
+            deviceCal: s.demo ? { serial: device.serial, ph_offset: 0, ec25_gain: 1 } : { serial: device.serial, ph_offset: Number(device.ph_offset ?? 0), ec25_gain: Number(device.ec25_gain ?? 1) },
             previous: prev && !s.demo ? { ph: prev.ph, tds: prev.tds_ppm, temp: prev.temperature_c } : null,
           })
           ai = aiColumns(res)

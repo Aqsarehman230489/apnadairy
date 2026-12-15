@@ -1,0 +1,80 @@
+# Builds the ApnaDairy Android app (APK) on GitHub, with no Expo account needed.
+# Runs by itself after every push that changes MobileApp/, or by hand from the Actions tab.
+# The APK is attached to a GitHub release, so the newest one is always at:
+#   https://github.com/Aqsarehman230489/apnadairy/releases/latest/download/ApnaDairy.apk
+# Only public values are used here (the project address and its public anon key).
+name: Android APK
+
+on:
+  push:
+    branches: [main]
+    paths: ['MobileApp/**', '.github/workflows/android-apk.yml']
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: android-apk
+  cancel-in-progress: true
+
+jobs:
+  apk:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    env:
+      EXPO_PUBLIC_SUPABASE_URL: https://aquatwwnpvnmirkqnhlp.supabase.co
+      EXPO_PUBLIC_SUPABASE_ANON_KEY: eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImFxdWF0d3ducHZubWlya3FuaGxwIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTA4Nzc1NjIsImV4cCI6MjEwNjQ1MzU2Mn0.lfW6q-1sy6qYeS7tT58UYCZyNAxKJorj5XzJKgejmhI
+      NODE_OPTIONS: --max-old-space-size=6144
+      CI: 1
+    defaults:
+      run:
+        working-directory: MobileApp/frontend
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: MobileApp/frontend/package-lock.json
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 17
+
+      - uses: gradle/actions/setup-gradle@v4
+
+      - name: Install packages
+        run: npm ci --legacy-peer-deps
+
+      - name: Check the code
+        run: npx tsc --noEmit
+
+      - name: Make the Android project
+        run: npx expo prebuild --platform android --no-install --clean
+
+      - name: Build the APK
+        working-directory: MobileApp/frontend/android
+        run: ./gradlew assembleRelease --no-daemon -PreactNativeArchitectures=arm64-v8a,armeabi-v7a
+
+      - name: Name the APK
+        run: cp android/app/build/outputs/apk/release/app-release.apk ApnaDairy.apk
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ApnaDairy-apk
+          path: MobileApp/frontend/ApnaDairy.apk
+
+      - name: Publish as a release
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: app-build-${{ github.run_number }}
+          name: ApnaDairy app (build ${{ github.run_number }})
+          body: |
+            ApnaDairy Android app for farmers, customers and riders.
+            Download ApnaDairy.apk below and open it on the phone (allow installing from this source).
+            If an older ApnaDairy app is on the phone, uninstall it first.
+          files: MobileApp/frontend/ApnaDairy.apk
+          make_latest: true

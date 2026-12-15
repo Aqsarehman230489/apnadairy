@@ -311,7 +311,7 @@ export default function OfferDetailScreen() {
           : { tint: c.surfaceAlt, fg: c.textMuted, hue: c.border };
 
   return (
-    <Screen title={t(STR.offerDetails)} subtitle={`Offer ${offer.id}`}>
+    <Screen title={t(STR.offerDetails)} subtitle={`Offer ${offer.id.slice(0, 8)}`}>
       <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={S.scroll}>
         <FarmerBanner kind="milk" title={t(STR.offerDetails)} height={120} />
         <ErrorPopup visible={!!error} message={error} onClose={() => setError(null)} onRetry={load} />

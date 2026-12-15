@@ -442,7 +442,7 @@ export async function listIncomingRequests(): Promise<IncomingRequest[]> {
         order_total: total,
         ride_fare: fare,
         is_cod: cod,
-        cash_to_collect: cod ? total : 0,
+        cash_to_collect: cod ? total + (fare ?? 0) : 0,
         job_id: j.job_id,
         shop_name: j.shop_name ?? null,
         suggested_fare: j.suggested_fare != null ? Number(j.suggested_fare) : null,

@@ -50,7 +50,7 @@ export default function CheckoutSuccessScreen() {
           <Text style={[styles.heading, { color: c.greenText }]}>{t(STR.heading)}</Text>
           <Text style={[styles.body, { color: c.text }]}>
             {hasSummary
-              ? `${countRaw} ${t(STR.bodyWithSummary)} ${totalRaw.toFixed(2)}.`
+              ? `${countRaw} ${String(countRaw) === '1' ? t({ en: 'order placed for Rs', ur: 'آرڈر کی کل رقم' }) : t(STR.bodyWithSummary)} ${totalRaw.toFixed(0)}.`
               : t(STR.bodyFallback)}
           </Text>
           {params.deliveryCode ? (

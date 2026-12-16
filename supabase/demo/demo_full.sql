@@ -638,11 +638,11 @@ begin
     (15, 5, 6, 'milk', 'mixed', 60, 'litre', 'standard', 192, 189, -3, 'delivered'),
     (16, 0, 7, 'milk', 'buffalo', 140, 'litre', 'fresh', 212, 210, -5, 'delivered'),
     (17, 0, 7, 'milk', 'cow', 80, 'litre', 'standard', 178, 175, -6, 'delivered'),
-    (18, 2, 7, 'milk', 'buffalo', 150, 'litre', 'fresh', 212, 209, 1, 'confirmed'),        -- the live center packs and sends this one
-    (19, 1, 0, 'milk', 'buffalo', 400, 'litre', 'fresh', 214, null, 2, 'open_bids'),      -- bids waiting for the restaurant to choose
-    (20, 0, 0, 'milk', 'buffalo', 250, 'litre', 'fresh', 214, null, 2, 'open_bids'),      -- the real business chooses live
-    (21, 3, 0, 'milk', 'cow', 120, 'litre', 'standard', 178, null, 3, 'open'),            -- open for any center to bid
-    (22, 6, 0, 'milk', 'mixed', 200, 'litre', 'standard', 192, null, 3, 'open'),
+    (18, 2, 7, 'milk', 'buffalo', 12, 'litre', 'fresh', 212, 209, 1, 'confirmed'),         -- the live center packs and sends this one (small, so today's stock covers it)
+    (19, 1, 0, 'milk', 'buffalo', 40, 'litre', 'fresh', 214, null, 2, 'open_bids'),       -- bids waiting for the restaurant to choose
+    (20, 0, 0, 'milk', 'buffalo', 25, 'litre', 'fresh', 214, null, 2, 'open_bids'),       -- the real business chooses live
+    (21, 3, 0, 'milk', 'cow', 25, 'litre', 'standard', 178, null, 3, 'open'),             -- open for any center to bid
+    (22, 6, 0, 'milk', 'mixed', 40, 'litre', 'standard', 192, null, 3, 'open'),
     (23, 2, 0, 'cheese', 'buffalo', 10, 'kg', 'standard', 1850, null, 4, 'open');
 
   for v_p in select * from demo_bulk order by no loop
@@ -721,9 +721,10 @@ begin
         continue when v_walk < 1;
         v_list := floor(v_walk * 2) / 2;
         if d = 0 then
-          -- today: the counter has sold about a third of the morning milk, the rest is on the app
+          -- today: the counter has sold part of the morning milk, the rest is on the app
+          -- (the live center sells less, so it still has milk for the bulk orders it packs in the demo)
           continue when now() < pg_temp.pk(0, '08:30');
-          v_list := floor(v_walk * 0.35 * 2) / 2;
+          v_list := floor(v_walk * (case when centers[k] = v_live then 0.1 else 0.35 end) * 2) / 2;
           continue when v_list < 1;
         end if;
         insert into shop_orders (area_manager_id, customer_name, channel, status, total_amount, created_at, delivered_at, delivery_type, payment_method)

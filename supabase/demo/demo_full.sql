@@ -431,7 +431,7 @@ begin
 
   -- ---------- 5. payments: each day's milk is paid the same evening and the farmer confirms it ----------
   -- (milk can only be sold after the farmer says the money arrived). at the live center two stay open for the demo:
-  -- razia sultana has not confirmed yesterday's payment yet, and one farmer says an older payment did not arrive.
+  -- muhammad hanif has not confirmed yesterday's payment yet (razia, the farmer used live, starts clean), and one farmer says an older payment did not arrive.
   for i in 1..cardinality(f_id) loop
     for d in reverse 29..0 loop
       v_pt := least(pg_temp.pk(-d, '20:00'), now() - interval '20 minutes');
@@ -442,7 +442,7 @@ begin
       v_pstatus := 'confirmed';
       if f_center[i] = cardinality(centers) and v_live is not null then
         if d = 2 and i % 10 = 1 then v_pstatus := 'disputed'; end if;
-        if d = 1 and (select full_name from farmers where id = f_id[i]) = 'Razia Sultana' then v_pstatus := 'sent'; end if;
+        if d = 1 and (select full_name from farmers where id = f_id[i]) = 'Muhammad Hanif' then v_pstatus := 'sent'; end if;
       end if;
       insert into farmer_payouts (area_manager_id, farmer_id, amount, litres, collections, method, reference, status, receipt_no, farmer_note, created_at, answered_at, disputed_collections)
       values (centers[f_center[i]], f_id[i], v_amount, v_litres, v_cnt, f_method[i],

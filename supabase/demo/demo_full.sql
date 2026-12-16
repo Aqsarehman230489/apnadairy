@@ -4,12 +4,14 @@
 -- step 1: put the demo password on the next line (at least 8 letters and numbers). every demo account signs in with it.
 --         do not commit the file with your password in it.
 select set_config('demo.password', 'PUT-YOUR-DEMO-PASSWORD-HERE', false);
--- step 2: the real milk center you show live (it gets farmers, milk, orders and history too)
-select set_config('demo.live_center', 'aqsarehman373@gmail.com', false);
+-- step 2: the main milk center you show live (the extra things waiting to be clicked are at this center).
+--         a new demo center is made with this email; to use a real center account instead, put its email here.
+select set_config('demo.live_center', 'bismillah@apnadairy.test', false);
 set statement_timeout = 0;
 --
 -- what you get (all demo emails end in @apnadairy.test, so no email is ever sent to them; they get bell alerts only)
---   6 milk centers (Islamabad 2, Rawalpindi 2, Lahore, Faisalabad), a desi ghee seller, and a center waiting for approval
+--   the main center (Bismillah Milk Centre, G-11 Islamabad), 6 more milk centers (Islamabad 2, Rawalpindi 2, Lahore, Faisalabad),
+--   a desi ghee seller, and a center waiting for approval
 --   10 farmers per center (with photos) and 30 days of milk tested by the iot device and the ai, offers, payments
 --   30 customers and 10 riders: a month of app orders, deliveries, ratings, reviews and chats
 --   7 businesses: bulk requests, bids, deliveries by drivers, reviews, and live requests
@@ -151,6 +153,11 @@ begin
   select * into s from platform_settings limit 1;
   perform setseed(0.31);
 
+  -- the main center: a new demo account, unless the email belongs to a real center
+  if lower(current_setting('demo.live_center', true)) like '%@apnadairy.test' then
+    u := pg_temp.demo_user(lower(current_setting('demo.live_center', true)), '{"role":"area_manager","full_name":"Ahmed Raza","phone":"0333 5550108","manager_type":"milk_center","center_name":"Bismillah Milk Centre","city":"Islamabad","address":"Shop 3, G-11 Markaz"}', 64);
+    update area_managers set latitude = 33.6687, longitude = 72.9970, is_demo = true, created_at = now() - interval '64 days' where user_id = u;
+  end if;
   select a.id, a.user_id, a.city, a.latitude, a.longitude into v_live, v_live_user, v_live_city, v_live_lat, v_live_lng
     from area_managers a join profiles p on p.id = a.user_id
    where lower(p.email) = lower(current_setting('demo.live_center', true)) and a.type = 'milk_center';
@@ -231,7 +238,7 @@ begin
   for k in 1..cardinality(centers) loop
     villages := case ccity[k] when 'Rawalpindi' then v_rwp when 'Lahore' then v_lhr when 'Faisalabad' then v_fsd else v_isb end;
     for j in 0..9 loop
-      face := ((k * 3 + j) % 20) + 1;
+      face := case when k = 7 then (array[21, 22, 23, 24, 25, 26, 27, 9, 2, 13])[j + 1] else ((k * 3 + j) % 20) + 1 end;
       v_fem := face = any(women_faces);
       if v_fem then fi := fi + 1; v_name := female[1 + (fi - 1) % 10]; else mi := mi + 1; v_name := male[1 + (mi - 1) % 60]; end if;
       n := n + 1;
@@ -605,7 +612,7 @@ begin
     (14, 1, 2, 'milk', 'buffalo', 160, 'litre', 'premium', 230, 226, -4, 'delivered'),
     (15, 5, 6, 'milk', 'mixed', 60, 'litre', 'standard', 192, 189, -3, 'delivered'),
     (16, 0, 7, 'milk', 'buffalo', 140, 'litre', 'fresh', 212, 210, -5, 'delivered'),
-    (17, 0, 7, 'milk', 'cow', 80, 'litre', 'standard', 178, 175, -2, 'delivered'),
+    (17, 0, 7, 'milk', 'cow', 80, 'litre', 'standard', 178, 175, -6, 'delivered'),
     (18, 2, 7, 'milk', 'buffalo', 150, 'litre', 'fresh', 212, 209, 1, 'confirmed'),        -- the live center packs and sends this one
     (19, 1, 0, 'milk', 'buffalo', 400, 'litre', 'fresh', 214, null, 2, 'open_bids'),      -- bids waiting for the restaurant to choose
     (20, 0, 0, 'milk', 'buffalo', 250, 'litre', 'fresh', 214, null, 2, 'open_bids'),      -- the real business chooses live
@@ -614,9 +621,8 @@ begin
     (23, 2, 0, 'cheese', 'buffalo', 10, 'kg', 'standard', 1850, null, 4, 'open');
 
   for v_p in select * from demo_bulk order by no loop
-    continue when v_p.business = 0 and v_real_biz is null;
     continue when v_p.center = 7 and v_live is null;
-    x := case when v_p.business = 0 then v_real_biz else biz[v_p.business] end;
+    x := case when v_p.business = 0 then coalesce(v_real_biz, biz[3]) else biz[v_p.business] end;
     v_city := coalesce((select city from business_profiles where id = x), 'Islamabad');
     -- written for the future first (the app only takes future dates), then moved to its real day
     insert into bulk_requirements (business_id, product, milk_type, quantity_l, unit, quality, target_price, delivery_city, delivery_address, notes,

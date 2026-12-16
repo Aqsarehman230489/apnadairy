@@ -3,11 +3,26 @@
 -- (milk, orders, payments, bids, bills, chats, tickets, notifications) so demo/demo_full.sql starts from nothing.
 -- cannot be undone. run it once, then run demo/demo_full.sql.
 --
--- kept: the accounts on the next line with their login, center or business details, shop profile and iot device,
---       plus platform settings and market rates.
--- the spare gmails for a live sign-up during the demo must NOT be on this list, so they are free to sign up again.
+-- kept: only the main admin on the next line (and platform settings, market rates, iot devices).
+-- every other account goes, other admins and the real gmail accounts too, so those gmails are free to sign up again
+-- during the demo. invite your team's admins again afterwards from Admins.
 
-select set_config('cleanup.keep', 'apnadairy.fyp@gmail.com, aqsarehman373@gmail.com, apnadairyservices@gmail.com, qaiaer427332@gmail.com', false);
+select set_config('cleanup.keep', 'admin@apnadairy.com', false);
+
+-- addresses with no inbox (the main admin and the demo accounts) never get emails; they still get bell alerts
+create or replace function public.notifications_no_inbox() returns trigger
+language plpgsql security definer set search_path = public as $$
+begin
+  if new.email and exists (select 1 from profiles p where p.id = new.user_id
+                            and (lower(p.email) like '%@apnadairy.com' or lower(p.email) like '%.test')) then
+    new.email := false;
+  end if;
+  return new;
+end $$;
+revoke all on function public.notifications_no_inbox() from public, anon, authenticated;
+drop trigger if exists notifications_no_inbox on public.notifications;
+create trigger notifications_no_inbox before insert on public.notifications
+  for each row execute function public.notifications_no_inbox();
 
 do $$
 declare

@@ -30,7 +30,7 @@ export default function SellerHome({ center }) {
 
   return (
     <>
-      <WelcomeBanner name={profile.full_name.split(' ')[0]} line={center.center_name}>
+      <WelcomeBanner img="/media/photos/farmer-chai.jpg" name={profile.full_name.split(' ')[0]} line={center.center_name}>
         <Link to="/manager/products" className="btn-haldi"><Icon name="plus" size={17} />Add product</Link>
         <Link to="/manager/orders" className="btn-on-dark"><Icon name="cart" size={17} />Shop orders</Link>
       </WelcomeBanner>

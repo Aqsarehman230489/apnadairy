@@ -1,6 +1,5 @@
 import { Link } from 'react-router-dom'
 import Reveal from './Reveal'
-import { FarmScene } from '../Farm'
 
 export default function CtaBand() {
   return (
@@ -17,7 +16,7 @@ export default function CtaBand() {
             </div>
           </Reveal>
           <div className="relative hidden h-[300px] overflow-hidden rounded-[28px] bg-forest-deep lg:block">
-            <FarmScene className="absolute inset-0 h-full w-full" />
+            <img src="/media/photos/farmer-tractor.jpg" alt="A smiling farmer bringing fodder home on his tractor" loading="lazy" className="absolute inset-0 h-full w-full object-cover object-[center_35%]" />
           </div>
         </div>
       </div>

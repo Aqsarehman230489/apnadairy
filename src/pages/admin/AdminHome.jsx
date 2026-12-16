@@ -35,7 +35,7 @@ export default function AdminHome() {
 
   return (
     <>
-      <WelcomeBanner name={profile.full_name.split(' ')[0]}
+      <WelcomeBanner img="/media/photos/farmer-wheat.jpg" name={profile.full_name.split(' ')[0]}
         line={s ? [s.pending ? `${s.pending} ${s.pending === 1 ? 'account is' : 'accounts are'} waiting for you.` : '',
           s.payments ? `${s.payments} ${s.payments === 1 ? 'payment' : 'payments'} to confirm.` : ''].filter(Boolean).join(' ') || 'Everyone is approved and no payment is waiting. All clear.' : ' '}>
         <Link to="/admin/approvals" className="btn-haldi">Review approvals</Link>

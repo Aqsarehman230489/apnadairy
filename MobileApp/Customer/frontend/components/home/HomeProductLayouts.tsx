@@ -136,6 +136,8 @@ const makeStyles = (c: Palette) =>
     orderText: { fontSize: 12, color: '#ffffff', fontFamily: 'BricolageGrotesque_700Bold' },
     orderTextDisabled: { color: c.textMuted },
     sideCol: { alignItems: 'flex-end', justifyContent: 'space-between', paddingVertical: 2 },
+    gridPriceCol: { marginTop: 8, gap: 6 },
+    orderPillBlock: { alignSelf: 'stretch', alignItems: 'center', paddingHorizontal: 6 },
   });
 
 function useCardBits() {
@@ -154,10 +156,12 @@ function OrderPill({
   product,
   onOrder,
   s,
+  block,
 }: {
   product: Product;
   onOrder: Props['onOrder'];
   s: ReturnType<typeof makeStyles>;
+  block?: boolean;
 }) {
   const { t } = useLanguage();
   const outOfStock = isOutOfStock(product);
@@ -169,6 +173,7 @@ function OrderPill({
       disabled={disabled}
       style={({ pressed }) => [
         s.orderPill,
+        block && s.orderPillBlock,
         disabled && s.orderPillDisabled,
         pressed && !disabled && { opacity: 0.7 },
       ]}
@@ -257,9 +262,9 @@ export function HomeProductGrid({ products, onPress, onOrder }: Props) {
             </View>
             <CardBody product={p} s={s} />
           </Pressable>
-          <View style={s.priceRow}>
+          <View style={s.gridPriceCol}>
             {priceLine(p, s)}
-            <OrderPill product={p} onOrder={onOrder} s={s} />
+            <OrderPill product={p} onOrder={onOrder} s={s} block />
           </View>
         </View>
       ))}

@@ -298,7 +298,6 @@ function ListingSheet({ open, listing, startType, taken, existing = [], fresh, o
 
   return (
     <Sheet open={open} onClose={onClose} wide title={listing ? `Edit ${listing.name.toLowerCase()}` : 'Create a listing'}
-      subtitle={listing ? 'Change the litres, price or description customers see.' : 'Tell customers what milk you have, how much and at what price.'}
       footer={<><button className="btn-secondary" onClick={onClose}>Cancel</button><button className="btn-primary" form="listing-form" disabled={busy || (!listing && max <= 0)}>{busy ? 'Saving…' : listing ? 'Save listing' : `List ${litres(Number(f.litres) || 0)} on the app`}</button></>}>
       <form id="listing-form" onSubmit={submit} className="grid gap-5">
         <Alert>{err}</Alert>
@@ -316,7 +315,7 @@ function ListingSheet({ open, listing, startType, taken, existing = [], fresh, o
                 )
               })}
             </div>
-            {grades[type] && <span className="hint">Quality customers will see: <b className="text-forest">{gradeLabel[grades[type]]}</b>, from the AI tests of this milk.</span>}
+            {grades[type] && <span className="hint">AI quality: <b className="text-forest">{gradeLabel[grades[type]]}</b></span>}
           </div>
         )}
 
@@ -330,16 +329,14 @@ function ListingSheet({ open, listing, startType, taken, existing = [], fresh, o
                 <span className="text-[13px] text-muted">of {litres(max)} fresh in stock</span>
                 {max > 0 && Number(f.litres) !== max && <button type="button" className="text-[13px] font-semibold text-forest underline" onClick={() => setF({ ...f, litres: String(max) })}>List all</button>}
               </div>
-              <span className="hint">Every order takes its litres off this number. Milk sells for 2 days at most after it was collected; then the listing ends and the milk is discarded automatically.</span></div>
+              </div>
 
-            <div className="field"><span className="label">How should the price change?</span>
+            <div className="field"><span className="label">Pricing</span>
               <div className="grid gap-2 sm:grid-cols-2" role="radiogroup" aria-label="Pricing">
-                {[['manual', 'Free discount', 'You give any discount, any time, to sell your milk quickly.'],
-                  ['dynamic', 'Dynamic pricing', 'The price drops by itself as the milk gets older, until it expires.']].map(([k, t, d]) => (
+                {[['manual', 'Free discount'], ['dynamic', 'Dynamic pricing']].map(([k, t]) => (
                   <button key={k} type="button" role="radio" aria-checked={f.mode === k} onClick={() => setF({ ...f, mode: k })}
                     className={`rounded-2xl border-[1.5px] px-3.5 py-3 text-left transition-all ${f.mode === k ? 'border-forest bg-mint-soft' : 'border-line bg-white hover:border-[#cdbd98]'}`}>
                     <span className="block font-semibold">{t}</span>
-                    <span className="block text-[12.5px] text-muted">{d}</span>
                   </button>
                 ))}
               </div>
@@ -349,12 +346,12 @@ function ListingSheet({ open, listing, startType, taken, existing = [], fresh, o
               <div className="field"><label htmlFor="lp">Price per litre</label>
                 <div className="flex items-center gap-2"><span className="text-muted">Rs</span>
                   <input id="lp" className={`input num w-full ${g && Number(f.price) > g.max ? 'border-danger' : ''}`} type="number" min="1" value={f.price} onChange={set('price')} /></div>
-                {g && <span className="hint">You pay farmers {rs(Math.round(g.cost))}. Fair price {rs(g.suggest)}, at most {rs(g.max)}.
+                {g && <span className="hint">Fair price {rs(g.suggest)}, max {rs(g.max)}.
                   {Number(f.price) !== g.suggest && <button type="button" className="ml-1 font-semibold text-forest underline" onClick={() => setF({ ...f, price: String(g.suggest) })}>Use {rs(g.suggest)}</button>}</span>}
               </div>
               {!dyn && <div className="field"><label htmlFor="ld">Discount</label>
                 <div className="flex items-center gap-2"><input id="ld" className="input num w-20" type="number" min="0" max="90" step="1" value={f.discount} onChange={set('discount')} /><span className="text-muted">%</span></div>
-                <span className="hint">Usually on day 2, to sell the milk before it expires.</span></div>}
+                </div>}
             </div>
 
             {dyn && <Schedule price={f.price} st={st} />}
@@ -362,11 +359,6 @@ function ListingSheet({ open, listing, startType, taken, existing = [], fresh, o
             <div className="field"><label htmlFor="lx">Description <span className="font-normal text-muted">(optional)</span></label>
               <input id="lx" className="input" maxLength={140} placeholder="e.g. Thick buffalo milk, collected this morning" value={f.description} onChange={set('description')} /></div>
 
-            <div className="rounded-2xl border border-line bg-cream px-4 py-3.5 text-[13.5px]">
-              <p className="text-[12px] font-semibold uppercase tracking-wide text-muted">Customers will see</p>
-              <div className="mt-2 flex items-start gap-3"><ProductImage category="milk" size={44} /><p><b className="num">{litres(Number(f.litres) || 0)}</b> of {milkLabel[type].toLowerCase()} milk{grades[type] ? `, ${gradeLabel[grades[type]].toLowerCase()} grade` : ''}, at <b className="num">{rs(final)}</b> a litre{pctNow > 0 ? ` (${pctNow}% off)` : ''}{dyn ? ', dropping by itself as the milk gets older' : ''}.</p></div>
-              {platform && <p className="mt-1 text-muted">They can order {Number(platform.order_min_l)} to {Number(platform.order_max_l)} L at a time, set by ApnaDairy.</p>}
-            </div>
           </>
         )}
       </form>
@@ -398,7 +390,6 @@ function Schedule({ price, st }) {
           <tr className="border-t border-line text-muted"><td className="num px-3 py-2">{steps ? dateTimeShort(steps[steps.length - 1].ends) : '48 h'}</td><td className="px-3 py-2" colSpan={3}>Expires and is discarded</td></tr>
         </tbody>
       </table>
-      <p className="border-t border-line bg-cream px-3 py-2 text-[12px] text-muted">Times count from the test of the oldest milk on this listing. The tested grade stays the same; the stage shows how fresh it is now.</p>
     </div>
   )
 }

@@ -106,7 +106,8 @@ function Listings({ data, guide, reload }) {
           <h2 className="display text-[22px] text-forest-deep">Your milk on the app</h2>
           <p className="text-[13.5px] text-muted">{listings.length ? `${listings.filter((l) => l.is_available).length} of ${listings.length} listings showing to customers` : 'Nothing listed yet'}</p>
         </div>
-        <button className="btn-primary" onClick={() => open({})} disabled={listings.length === TYPES.length}><Icon name="plus" size={17} />Create a listing</button>
+        {/* always open: picking a milk type that is already listed adds the milk to that listing (one listing per milk type) */}
+        <button className="btn-primary" onClick={() => open({})}><Icon name="plus" size={17} />Create a listing</button>
       </div>
       <OrderRule platform={data.platform} />
 
@@ -122,8 +123,8 @@ function Listings({ data, guide, reload }) {
           grade={data.grades[l.milk_type]} reload={reload} onEdit={() => open({ listing: l })} />
       ))}
 
-      {sheet && (editing || listings.length < TYPES.length) && <ListingSheet key={`${editing?.id ?? 'new'}-${sheet.type ?? ''}`} open listing={editing} startType={sheet?.type}
-        taken={listings.map((l) => l.milk_type)} fresh={fresh} oldestEnds={oldestEnds} grades={data.grades} guide={guide} platform={data.platform}
+      {sheet && <ListingSheet key={`${editing?.id ?? 'new'}-${sheet.type ?? ''}`} open listing={editing} startType={sheet?.type}
+        taken={listings.map((l) => l.milk_type)} existing={listings} fresh={fresh} oldestEnds={oldestEnds} grades={data.grades} guide={guide} platform={data.platform}
         pub={editing ? data.pub.find((x) => x.milk_type === editing.milk_type) : null} onClose={close} onSaved={reload} />}
     </div>
   )
@@ -243,10 +244,12 @@ function ModelLine({ pub }) {
 }
 
 // one form to create a listing or change it
-function ListingSheet({ open, listing, startType, taken, fresh, oldestEnds, grades, guide, platform, pub, onClose, onSaved }) {
+function ListingSheet({ open, listing, startType, taken, existing = [], fresh, oldestEnds, grades, guide, platform, pub, onClose, onSaved }) {
   const { toast } = useUi()
   const free = TYPES.filter((t) => !taken.includes(t))
-  const first = listing?.milk_type ?? (free.includes(startType) ? startType : free.find((t) => fresh(t) > 0) ?? free[0])
+  // milk in stock first; a type that is already listed can be picked too (the milk is added to that listing)
+  const first = listing?.milk_type ?? (TYPES.includes(startType) ? startType
+    : TYPES.find((t) => fresh(t) > 0 && !taken.includes(t)) ?? TYPES.find((t) => fresh(t) > 0) ?? free[0] ?? TYPES[0])
   const [type, setType] = useState(first)
   const g = guide(type)
   const [f, setF] = useState(() => listing
@@ -276,9 +279,14 @@ function ListingSheet({ open, listing, startType, taken, fresh, oldestEnds, grad
     if (!(d >= 0 && d <= 90) || !Number.isInteger(d)) return setErr('The discount can be 0 to 90%.')
     setBusy(true)
     try {
+      const old = listing ? null : existing.find((x) => x.milk_type === type)
       if (listing) {
         await saveListing({ ...listing, listed_l: l, price: f.price, description: f.description.trim(), discount_pct: d, pricing_mode: f.mode })
         toast('Listing saved.')
+      } else if (old) {
+        // this milk type is already listed: put the litres on that listing and show it to customers
+        await saveListing({ ...old, listed_l: l, price: f.price, description: f.description.trim() || old.description || '', discount_pct: d, pricing_mode: f.mode, is_available: true })
+        toast(`${litres(l)} of ${milkLabel[type].toLowerCase()} milk is on the app.`)
       } else {
         await createListing(type, f.price, l, f.description.trim(), d, f.mode)
         toast(`${litres(l)} of ${milkLabel[type].toLowerCase()} milk is on the app.`)
@@ -300,10 +308,10 @@ function ListingSheet({ open, listing, startType, taken, fresh, oldestEnds, grad
               {TYPES.map((t) => {
                 const used = taken.includes(t), have = fresh(t)
                 return (
-                  <button key={t} type="button" disabled={used} onClick={() => pick(t)}
+                  <button key={t} type="button" onClick={() => pick(t)}
                     className={`rounded-2xl border-[1.5px] px-3 py-2.5 text-left transition-all disabled:cursor-not-allowed disabled:opacity-50 ${type === t ? 'border-forest bg-mint-soft' : 'border-line bg-white hover:border-[#cdbd98]'}`}>
                     <span className="block font-semibold">{milkLabel[t]}</span>
-                    <span className="block text-[12px] text-muted">{used ? 'Already listed' : have > 0 ? `${litres(have)} fresh` : 'None in stock'}</span>
+                    <span className="block text-[12px] text-muted">{have > 0 ? `${litres(have)} fresh` : 'None in stock'}{used ? ' · listed' : ''}</span>
                   </button>
                 )
               })}

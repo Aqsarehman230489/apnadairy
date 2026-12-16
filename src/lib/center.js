@@ -250,7 +250,8 @@ export const saveShopProfile = async (centerId, p) => must(await supabase.from('
   updated_at: new Date().toISOString(),
 }))
 export const shopPhotos = async () => must(await supabase.from('shop_photos').select('*').eq('area_manager_id', await mySellerId()).order('sort').order('created_at'))
-export const photoUrl = (path) => supabase.storage.from('shop-photos').getPublicUrl(path).data.publicUrl
+export const photoUrl = (path) => /^(https?:)?\//.test(path ?? '') ? path   // a picture hosted with the site (demo shops)
+  : supabase.storage.from('shop-photos').getPublicUrl(path).data.publicUrl
 export async function uploadShopPhoto(centerId, file, sort = 0) {
   const ext = (file.name.split('.').pop() || 'jpg').toLowerCase()
   const path = `${centerId}/${Date.now()}-${Math.random().toString(36).slice(2, 7)}.${ext}`
@@ -262,7 +263,7 @@ export async function uploadShopPhoto(centerId, file, sort = 0) {
   return must(res)
 }
 export async function deleteShopPhoto(photo) {
-  await supabase.storage.from('shop-photos').remove([photo.path])
+  if (!/^(https?:)?\//.test(photo.path)) await supabase.storage.from('shop-photos').remove([photo.path])
   return must(await supabase.from('shop_photos').delete().eq('id', photo.id))
 }
 export const setCoverPhoto = async (photos, id) => {

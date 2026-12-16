@@ -10,7 +10,7 @@ select set_config('demo.live_center', 'bismillah@apnadairy.test', false);
 set statement_timeout = 0;
 --
 -- what you get (all demo emails end in @apnadairy.test, so no email is ever sent to them; they get bell alerts only)
---   the main center (Bismillah Milk Centre, G-11 Islamabad), 6 more milk centers (Islamabad 2, Rawalpindi 2, Lahore, Faisalabad),
+--   the main center (Bismillah Doodh Dahi Shop, G-11 Islamabad), 6 more milk shops (Islamabad 2, Rawalpindi 2, Lahore, Faisalabad) with photos,
 --   a desi ghee seller, and a center waiting for approval
 --   10 farmers per center (with photos) and 30 days of milk tested by the iot device and the ai, offers, payments
 --   30 customers and 10 riders: a month of app orders, deliveries, ratings, reviews and chats
@@ -64,16 +64,16 @@ declare
   -- the real center shown live
   v_live  uuid; v_live_user uuid; v_live_city text; v_live_lat float8; v_live_lng float8;
   -- centers
-  c_email  text[] := array['gujjar@apnadairy.test','margalla@apnadairy.test','saddar@apnadairy.test','satellite@apnadairy.test','data@apnadairy.test','chenab@apnadairy.test'];
-  c_owner  text[] := array['Ch. Naveed Gujjar','Asad Mehmood','Imran Khalid','Tariq Mahmood Abbasi','Malik Shahbaz','Rana Asif'];
+  c_email  text[] := array['hafiz@apnadairy.test','madina@apnadairy.test','alaziz@apnadairy.test','mashallah@apnadairy.test','lassi@apnadairy.test','sindh@apnadairy.test'];
+  c_owner  text[] := array['Hafiz Naveed Ahmed','Asad Mehmood','Abdul Aziz Qureshi','Tariq Mahmood Abbasi','Malik Shahbaz','Rana Asif'];
   c_phone  text[] := array['0321 5550101','0333 5550102','0300 5550103','0345 5550104','0302 4550105','0301 6550106'];
-  c_name   text[] := array['Gujjar Milk Centre','Margalla Dairy Point','Saddar Milk Shop','Satellite Town Dairy','Data Dairy Centre','Chenab Milk Centre'];
+  c_name   text[] := array['Hafiz Milk & Dahi Shop','Madina Doodh Dahi Shop','Al-Aziz Milk Shop','Mashallah Milk Centre','Karachi Doodh Dahi House','Sindh Doodh Dahi Shop'];
   c_city   text[] := array['Islamabad','Islamabad','Rawalpindi','Rawalpindi','Lahore','Faisalabad'];
   c_addr   text[] := array['Shop 14, G-9 Markaz','Shop 6, I-8 Markaz','Bank Road, Saddar','Commercial Market, Satellite Town','Main Bazaar, Ichhra','D Ground, People''s Colony'];
   c_lat    float8[] := array[33.6886, 33.6681, 33.5973, 33.6402, 31.5316, 31.4297];
   c_lng    float8[] := array[73.0316, 73.0752, 73.0521, 73.0718, 74.3180, 73.0795];
-  c_tag    text[] := array['Khalis doodh, G-9 ka bharosa','Fresh milk from Margalla villages, tested daily','Saddar ka purana doodh wala, ab app par',
-                           'Satellite Town''s tested milk, home delivered','Lahore ka garha doodh, Ichhra se','Faisalabad ka taza doodh, seedha gaon se'];
+  c_tag    text[] := array['Khalis doodh aur dahi, G-9 Markaz','Madina ka khalis doodh, I-8 Markaz','Saddar ka purana doodh wala, ab app par',
+                           'Satellite Town ka tested doodh, ghar tak','Garha doodh aur lassi, Ichhra Lahore','Taza doodh, seedha gaon se'];
   centers  uuid[] := '{}'; ccity text[] := '{}'; clat float8[] := '{}'; clng float8[] := '{}'; cdev text[] := '{}'; cname text[] := '{}'; cuser uuid[] := '{}';
   v_ghee uuid; v_ghee_user uuid;
   -- people
@@ -155,7 +155,7 @@ begin
 
   -- the main center: a new demo account, unless the email belongs to a real center
   if lower(current_setting('demo.live_center', true)) like '%@apnadairy.test' then
-    u := pg_temp.demo_user(lower(current_setting('demo.live_center', true)), '{"role":"area_manager","full_name":"Ahmed Raza","phone":"0333 5550108","manager_type":"milk_center","center_name":"Bismillah Milk Centre","city":"Islamabad","address":"Shop 3, G-11 Markaz"}', 64);
+    u := pg_temp.demo_user(lower(current_setting('demo.live_center', true)), '{"role":"area_manager","full_name":"Ahmed Raza","phone":"0333 5550108","manager_type":"milk_center","center_name":"Bismillah Doodh Dahi Shop","city":"Islamabad","address":"Shop 3, G-11 Markaz"}', 64);
     update area_managers set latitude = 33.6687, longitude = 72.9970, is_demo = true, created_at = now() - interval '64 days' where user_id = u;
   end if;
   select a.id, a.user_id, a.city, a.latitude, a.longitude into v_live, v_live_user, v_live_city, v_live_lat, v_live_lng
@@ -231,8 +231,19 @@ begin
     (v_ghee, 'Malai (fresh cream)', 'cream', 'kg', 950, 9, v_today, v_today + 3, 'Thick malai skimmed from boiled buffalo milk.', now() - interval '40 days'),
     (v_ghee, 'Meethi lassi', 'lassi', 'litre', 220, 30, v_today, v_today + 2, 'Sweet lassi with a layer of malai.', now() - interval '30 days');
 
-  u := pg_temp.demo_user('hazara@apnadairy.test', '{"role":"area_manager","full_name":"Zubair Khan Swati","phone":"0312 5550107","manager_type":"milk_center","center_name":"Hazara Milk Point","city":"Abbottabad","address":"Main Mansehra Road, Supply Bazaar"}', 2);
+  u := pg_temp.demo_user('khyber@apnadairy.test', '{"role":"area_manager","full_name":"Zubair Khan Swati","phone":"0312 5550107","manager_type":"milk_center","center_name":"Khyber Milk & Dahi Shop","city":"Abbottabad","address":"Main Mansehra Road, Supply Bazaar"}', 2);
   update area_managers set docs_submitted_at = now() - interval '20 hours', latitude = 34.1488, longitude = 73.2115 where user_id = u;
+
+  -- shop photos (hosted with the website): the cover first
+  for k in 1..cardinality(centers) loop
+    continue when exists (select 1 from shop_photos where area_manager_id = centers[k]);
+    insert into shop_photos (area_manager_id, path, caption, sort, created_at)
+    select centers[k], '/demo/shops/shop_' || lpad(t.ph::text, 2, '0') || '.jpg', null, (t.pos - 1)::int, now() - interval '50 days'
+      from unnest(case k when 1 then array[6, 12] when 2 then array[7, 13] when 3 then array[8] when 4 then array[10, 14]
+                         when 5 then array[5] when 6 then array[4] else array[9, 15, 11] end) with ordinality as t(ph, pos);
+  end loop;
+  insert into shop_photos (area_manager_id, path, sort) values (v_ghee, '/demo/shops/shop_02.jpg', 0);
+  insert into shop_photos (area_manager_id, path, sort) select id, '/demo/shops/shop_03.jpg', 0 from area_managers where user_id = u;
 
   -- ---------- 2. farmers (10 per center, with photos) ----------
   for k in 1..cardinality(centers) loop
@@ -817,7 +828,7 @@ begin
     (v_admin, 'approval', 'New farmer application: Muhammad Irfan', 'Check the photo and identity card.', '/admin/approvals?tab=farmer', false, now() - interval '5 hours', null),
     (v_admin, 'approval', 'New farmer application: Ghulam Haider', 'Check the photo and identity card.', '/admin/approvals?tab=farmer', false, now() - interval '1 day', null),
     (v_admin, 'approval', 'New rider application', 'Check the rider''s papers.', '/admin/approvals?tab=rider', false, now() - interval '3 hours', null),
-    (v_admin, 'approval', 'New milk center: Hazara Milk Point', 'A center in Abbottabad is waiting for approval.', '/admin/approvals', false, now() - interval '20 hours', null),
+    (v_admin, 'approval', 'New milk center: Khyber Milk & Dahi Shop', 'A center in Abbottabad is waiting for approval.', '/admin/approvals', false, now() - interval '20 hours', null),
     (v_admin, 'approval', 'New business: Pindi Point Hotel', 'Waiting for approval.', '/admin/approvals', false, now() - interval '1 day', null),
     (v_admin, 'support', 'New question: How do I change my bank account?', 'From a farmer in the app.', '/admin/complaints', false, now() - interval '5 hours', null),
     (v_admin, 'billing', 'Monthly bills sent', 'Centers have 7 days to pay.', '/admin/billing', false, now() - interval '10 days', now() - interval '9 days');

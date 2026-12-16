@@ -304,9 +304,8 @@ export default function CheckoutScreen() {
         : null;
 
   const PAYMENT_OPTIONS: Array<{ value: PaymentMethod; label: string; hint: string }> = [
+    // customers pay cash on delivery only (bank transfer and card were removed)
     { value: 'cod', label: t(STR.cod), hint: t(STR.codHint) },
-    { value: 'bank_transfer', label: t(STR.bank), hint: t(STR.bankHint) },
-    { value: 'test_card', label: t(STR.card), hint: t(STR.cardHint) },
   ];
 
   // Delivery options. The checkout API has no delivery-slot field — it only

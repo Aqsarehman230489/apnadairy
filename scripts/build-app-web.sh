@@ -35,6 +35,10 @@ js = ("<script>(function(){try{if(window.self!==window.top)return;if(window.inne
       "}catch(e){}})();</script>")
 if 'phone.html?path=' not in s:
     s = s.replace('<head>', '<head>\n    ' + js, 1)
+# no scroll bars inside the app (a phone has none); scrolling still works
+css = '<style>*{scrollbar-width:none}*::-webkit-scrollbar{display:none}</style>'
+if css not in s:
+    s = s.replace('</head>', '  ' + css + '\n</head>', 1)
 open(p, 'w').write(s)
 PY
 du -sh "$root/public/app"

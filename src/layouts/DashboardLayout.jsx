@@ -11,6 +11,7 @@ import Icon from '../components/Icon'
 import Loader from '../components/Loader'
 import NotificationBell from '../components/NotificationBell'
 import HelpBot from '../components/HelpBot'
+import LiveAlerts from '../components/LiveAlerts'
 
 export default function DashboardLayout() {
   const { profile, signOut } = useAuth()
@@ -93,6 +94,7 @@ export default function DashboardLayout() {
         <main className="mx-auto max-w-[1180px] px-4 pb-24 pt-8 sm:px-8 lg:pb-24 lg:pt-10"><Suspense fallback={<Loader />}><Outlet context={{ center, refreshSupport, openAssistant: () => setBot(true) }} /></Suspense></main>
       </div>
       {(profile.role !== 'area_manager' || center) && <HelpBot open={bot} onOpenChange={setBot} kind={key} base={base} />}
+      <LiveAlerts />
     </div>
   )
 }

@@ -242,7 +242,7 @@ function WaitingPayment({ rows }) {
               <p className="font-semibold">{r.farmer_name} <span className="font-normal text-muted">· {litres(r.litres)} {(milkLabel[r.milk_type] ?? r.milk_type).toLowerCase()} · {rs(Math.round(Number(r.amount)))}</span></p>
               <p className={`text-[13px] ${r.state === 'disputed' ? 'text-danger' : 'text-muted'}`}>{STATE[r.state] ?? r.state}</p>
             </div>
-            {r.state === 'unpaid' && <Link to={`/manager/farmers/${r.farmer_id}`} className="btn-primary btn-sm">Pay {rs(Math.round(Number(r.amount)))}</Link>}
+            {r.state === 'unpaid' && <Link to={`/manager/farmers/${r.farmer_id}?pay=1`} className="btn-primary btn-sm">Pay {rs(Math.round(Number(r.amount)))}</Link>}
           </li>
         ))}
       </ul>

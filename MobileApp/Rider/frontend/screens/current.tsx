@@ -36,7 +36,7 @@ import { ErrorPopup } from '@shared/components/common/ErrorPopup';
 import { EmptyState } from '@shared/components/common/EmptyState';
 import { AppButton } from '@shared/components/common/AppButton';
 import {
-  getActiveRide,
+  getActiveRides,
   listRides,
   updateRideStatus,
   type RiderRide,
@@ -57,6 +57,9 @@ const ON_YELLOW = '#14231a';
 
 const STR = {
   title: { en: 'Current ride', ur: 'موجودہ رائیڈ' },
+  orderWord: { en: 'Order', ur: 'آرڈر' },
+  matchHint: { en: 'The customer sees the same order number in their app.', ur: 'گاہک کو اپنی ایپ میں یہی آرڈر نمبر نظر آتا ہے۔' },
+  pickDelivery: { en: 'You have more than one delivery. Tap the one you are delivering now:', ur: 'آپ کے پاس ایک سے زیادہ ڈیلیوری ہیں۔ جو ابھی دے رہے ہیں اس پر ٹیپ کریں:' },
   noRide: { en: 'No active ride', ur: 'کوئی جاری رائیڈ نہیں ہے' },
   noRideBody: { en: 'Accept a ride from Dashboard to see pickup and delivery details here.', ur: 'پک اپ اور ڈیلیوری کی تفصیلات دیکھنے کے لیے ڈیش بورڈ سے رائیڈ قبول کریں۔' },
   goDashboard: { en: 'Go to Dashboard', ur: 'ڈیش بورڈ پر جائیں' },
@@ -128,6 +131,9 @@ export default function RiderCurrentScreen(): React.JSX.Element {
   const params = useLocalSearchParams<{ rideId?: string }>();
   const rideId = Array.isArray(params.rideId) ? params.rideId[0] : params.rideId;
   const [ride, setRide] = useState<RiderRide | null>(null);
+  // every delivery the rider carries now; the one picked by the rider stays on screen
+  const [actives, setActives] = useState<RiderRide[]>([]);
+  const chosenRef = useRef<string | null>(null);
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
   const [busy, setBusy] = useState(false);
@@ -146,11 +152,16 @@ export default function RiderCurrentScreen(): React.JSX.Element {
   const load = useCallback(async (silent = false) => {
     try {
       if (!silent) setError(null);
-      if (rideId) {
+      const list = await getActiveRides();
+      setActives(list);
+      const chosen = chosenRef.current ? list.find((r) => r.id === chosenRef.current) : undefined;
+      if (chosen) {
+        setRide(chosen);
+      } else if (rideId) {
         const rides = await listRides();
-        setRide(rides.find((r) => r.id === rideId) ?? (await getActiveRide()));
+        setRide(rides.find((r) => r.id === rideId) ?? list[0] ?? null);
       } else {
-        setRide(await getActiveRide());
+        setRide(list[0] ?? null);
       }
     } catch (e) {
       if (isUnauthorized(e)) { void clearSession(); router.replace('/(auth)/login'); return; }
@@ -314,6 +325,29 @@ export default function RiderCurrentScreen(): React.JSX.Element {
       refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor={c.blueText} />}
     >
       <ErrorPopup message={error} visible={!!error} onClose={() => setError(null)} />
+      {actives.length > 1 ? (
+        <View style={{ backgroundColor: c.yellowTint, borderRadius: 14, padding: 12, marginBottom: 12, gap: 8 }}>
+          <Text style={{ fontFamily: 'BricolageGrotesque_600SemiBold', fontSize: 14, color: c.yellowText }}>{t(STR.pickDelivery)}</Text>
+          {actives.map((r) => {
+            const on = r.id === ride?.id;
+            return (
+              <TouchableOpacity key={r.id} onPress={() => { chosenRef.current = r.id; setRide(r); setShowCode(false); setCode(''); }}
+                accessibilityRole="button"
+                style={{ borderRadius: 12, paddingVertical: 10, paddingHorizontal: 12, borderWidth: 2, borderColor: on ? c.gBlue : c.border, backgroundColor: on ? c.blueTint : c.surface }}>
+                <Text style={{ fontFamily: 'BricolageGrotesque_700Bold', fontSize: 15, color: c.text }}>
+                  {t(STR.orderWord)} #{String(r.order_id ?? r.id).slice(0, 8)}{r.customer_name ? ` · ${r.customer_name}` : ''}
+                </Text>
+              </TouchableOpacity>
+            );
+          })}
+        </View>
+      ) : null}
+      {ride ? (
+        <View style={{ backgroundColor: c.surface, borderRadius: 14, padding: 12, marginBottom: 12, borderWidth: 1, borderColor: c.border }}>
+          <Text style={{ fontFamily: 'BricolageGrotesque_700Bold', fontSize: 18, color: c.text }}>{t(STR.orderWord)} #{String(ride.order_id ?? ride.id).slice(0, 8)}</Text>
+          <Text style={{ fontFamily: 'BricolageGrotesque_400Regular', fontSize: 13, color: c.textMuted, marginTop: 2 }}>{t(STR.matchHint)}</Text>
+        </View>
+      ) : null}
       {notice ? (
         <View style={{ backgroundColor: c.yellowTint, borderRadius: 12, padding: 12, marginBottom: 12 }}>
           <Text style={{ fontFamily: 'BricolageGrotesque_400Regular', fontSize: 14, color: c.yellowText }}>{notice}</Text>

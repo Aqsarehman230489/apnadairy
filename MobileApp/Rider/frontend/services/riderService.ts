@@ -387,9 +387,15 @@ function toRide(o: Row): RiderRide {
   };
 }
 
-export async function getActiveRide(): Promise<RiderRide | null> {
+/** All deliveries the rider is carrying, newest first (a new job must not hide behind an older one). */
+export async function getActiveRides(): Promise<RiderRide[]> {
   const rows = await rpc<Row[]>('rider_active');
-  return rows && rows.length ? toRide(rows[0]) : null;
+  return (rows ?? []).map(toRide).reverse();
+}
+
+export async function getActiveRide(): Promise<RiderRide | null> {
+  const rides = await getActiveRides();
+  return rides[0] ?? null;
 }
 
 export async function listRides(): Promise<RiderRide[]> {

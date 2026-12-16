@@ -13,6 +13,8 @@ export interface PaymentRecord extends Payment {
   answeredAt: string | null;
   /** ApnaDairy's decision on a disputed payment: paid, not_paid, or null while open */
   settledOutcome: 'paid' | 'not_paid' | null;
+  /** when the payment was sent (full time, for putting the newest pop-up first) */
+  createdAt: string;
 }
 
 export interface PaymentSummary {
@@ -54,6 +56,7 @@ function mapPayment(p: Row): PaymentRecord {
     collections: Number(p.collections ?? 0),
     answeredAt: p.answered_at ?? null,
     settledOutcome: p.settled_outcome ?? null,
+    createdAt: p.created_at ?? '',
   };
 }
 

@@ -1,16 +1,19 @@
 // Farmer Home: kept very simple for farmers.
-// 1. A pop-up for each new offer (Accept / Reject) and each payment (Yes, I got it / No).
+// 1. Pop-ups for each new offer (Accept / Reject) and each payment (Yes, I got it / No) come from
+//    FarmerAlerts, which runs on every tab. This screen lists what still waits for an answer.
 // 2. Offers and payments that wait for an answer, with big buttons.
 // 3. This month's milk and money, the farmer's shop, the last few sales.
 // A big English / اردو switch sits at the top. Every word has an Urdu version.
 
-import React, { useCallback, useMemo, useState } from 'react';
-import { ActivityIndicator, Linking, Modal, Pressable, RefreshControl, ScrollView, StyleSheet, Text, View } from 'react-native';
+import React, { useCallback, useEffect, useMemo, useState } from 'react';
+import { ActivityIndicator, Linking, Pressable, RefreshControl, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
 import { useFocusEffect, useRouter } from 'expo-router';
 import { getDashboardSummary, type DashboardManager } from '@farmer/services/dashboardService';
-import { acceptSale, listSales, offerExpired, refuseSale, type SaleRecord } from '@farmer/services/salesService';
+import { listSales, offerExpired, type SaleRecord } from '@farmer/services/salesService';
+import { getNotifications } from '@farmer/services/engagementService';
+import { openFarmerPopup, onFarmerChanged } from '@farmer/components/FarmerAlerts';
 import { confirmPayment, disputePayment, getPayments, type PaymentRecord } from '@farmer/services/paymentService';
 import { useTheme } from '@shared/theme/ThemeContext';
 import { useLanguage } from '@shared/i18n/LanguageContext';
@@ -76,47 +79,37 @@ export default function FarmerHomeScreen(): React.JSX.Element {
   const [shop, setShop] = useState<DashboardManager | null>(null);
   const [sales, setSales] = useState<SaleRecord[]>([]);
   const [payments, setPayments] = useState<PaymentRecord[]>([]);
-  const [popup, setPopup] = useState<{ kind: 'offer'; s: SaleRecord } | { kind: 'payment'; p: PaymentRecord } | null>(null);
-  const [rejecting, setRejecting] = useState(false);
   const [busy, setBusy] = useState(false);
-  const [err, setErr] = useState('');
-  const [skipped, setSkipped] = useState<string[]>([]);
+  const [unread, setUnread] = useState(0);
 
   const offers = sales.filter((s) => s.status === 'offered' && !offerExpired(s));
   const waitingPay = payments.filter((p) => p.rawStatus === 'sent');
 
-  const load = useCallback(async (showPopup: boolean) => {
+  const load = useCallback(async () => {
     try {
-      const [d, s, p] = await Promise.all([getDashboardSummary().catch(() => null), listSales().catch(() => []), getPayments().catch(() => [])]);
+      const [d, s, p, n] = await Promise.all([getDashboardSummary().catch(() => null), listSales().catch(() => []), getPayments().catch(() => []), getNotifications().catch(() => null)]);
       setName(d?.farmerName ?? '');
       setShop(d?.manager ?? null);
       setSales(s);
       setPayments(p);
-      if (showPopup) {
-        const o = s.find((x) => x.status === 'offered' && !offerExpired(x));
-        const pay = p.find((x) => x.rawStatus === 'sent');
-        if (o) setPopup({ kind: 'offer', s: o });
-        else if (pay) setPopup({ kind: 'payment', p: pay });
-      }
+      if (n) setUnread(n.filter((x) => !x.read).length);
     } finally {
       setLoading(false);
       setRefreshing(false);
     }
   }, []);
 
-  useFocusEffect(useCallback(() => { void load(true); }, [load]));
+  // fresh every 8 seconds while this screen is open, and right after an answer in a pop-up
+  useFocusEffect(useCallback(() => {
+    void load();
+    const timer = setInterval(() => { void load(); }, 8000);
+    return () => clearInterval(timer);
+  }, [load]));
+  useEffect(() => onFarmerChanged(() => { void load(); }), [load]);
 
-  const close = () => { setPopup(null); setRejecting(false); setErr(''); };
-  const next = (doneId: string, skip: string[] = skipped) => {
-    // after one answer (or "later"), show the next thing that waits (if any)
-    const o = offers.find((x) => x.id !== doneId && !skip.includes(x.id));
-    const pay = waitingPay.find((x) => x.id !== doneId && !skip.includes(x.id));
-    setRejecting(false); setErr('');
-    setPopup(o ? { kind: 'offer', s: o } : pay ? { kind: 'payment', p: pay } : null);
-  };
-  const act = async (id: string, fn: () => Promise<unknown>) => {
-    setBusy(true); setErr('');
-    try { await fn(); await load(false); next(id); } catch (e) { setErr((e as Error)?.message || t(STR.error)); } finally { setBusy(false); }
+  const act = async (fn: () => Promise<unknown>) => {
+    setBusy(true);
+    try { await fn(); await load(); } catch { /* the list stays; they can try again */ } finally { setBusy(false); }
   };
 
   const month = new Date().toISOString().slice(0, 7);
@@ -141,12 +134,15 @@ export default function FarmerHomeScreen(): React.JSX.Element {
           <Ionicons name="language-outline" size={18} color={c.primaryDeep} />
           <Text style={S.langText}>{lang === 'ur' ? 'English' : 'اردو'}</Text>
         </Pressable>
-        <Pressable onPress={() => router.push('/notifications' as never)} hitSlop={8} style={S.bell} accessibilityLabel="Notifications">
+        <Pressable onPress={() => router.push('/notifications' as never)} hitSlop={8} style={S.bell} accessibilityLabel={unread > 0 ? `Notifications, ${unread} new` : 'Notifications'}>
           <Ionicons name="notifications-outline" size={22} color={c.white} />
+          {unread > 0 && (
+            <View style={S.badge}><Text style={S.badgeText}>{unread > 9 ? '9+' : unread}</Text></View>
+          )}
         </Pressable>
       </View>
 
-      <ScrollView contentContainerStyle={S.body} refreshControl={<RefreshControl refreshing={refreshing} onRefresh={() => { setRefreshing(true); void load(false); }} />}>
+      <ScrollView contentContainerStyle={S.body} refreshControl={<RefreshControl refreshing={refreshing} onRefresh={() => { setRefreshing(true); void load(); }} />}>
         <Text style={S.hello}>{t(STR.hello)}{name ? `, ${name.split(' ')[0]}` : ''}</Text>
         {loading && <ActivityIndicator style={{ marginTop: 30 }} color={c.primary} />}
 
@@ -158,8 +154,8 @@ export default function FarmerHomeScreen(): React.JSX.Element {
                 <Text style={S.itemMain}>{o.manager_name}</Text>
                 <Text style={S.itemSub}>{litresText(o.quantity_l)} {t(STR.litres)} × {rs(o.price_per_l)} = <Text style={S.bold}>{rs(o.total_amount)}</Text></Text>
                 <View style={S.row}>
-                  <BigButton label={t(STR.accept)} icon="checkmark" color={c.success} onPress={() => setPopup({ kind: 'offer', s: o })} />
-                  <BigButton label={t(STR.reject)} icon="close" color={c.danger} onPress={() => { setPopup({ kind: 'offer', s: o }); setRejecting(true); }} />
+                  <BigButton label={t(STR.accept)} icon="checkmark" color={c.success} onPress={() => openFarmerPopup({ kind: 'offer', s: o })} />
+                  <BigButton label={t(STR.reject)} icon="close" color={c.danger} onPress={() => openFarmerPopup({ kind: 'offer', s: o }, true)} />
                 </View>
               </View>
             ))}
@@ -175,8 +171,8 @@ export default function FarmerHomeScreen(): React.JSX.Element {
                 <Text style={S.itemSub}>{p.method}{p.reference ? ` · ${p.reference}` : ''} · {shortDate(p.date, lang === 'ur')}</Text>
                 <Text style={[S.itemSub, S.bold]}>{t(STR.gotMoney)}</Text>
                 <View style={S.row}>
-                  <BigButton label={t(STR.yesGot)} icon="checkmark" color={c.success} onPress={() => act(p.id, () => confirmPayment(p.id))} disabled={busy} />
-                  <BigButton label={t(STR.noGot)} icon="close" color={c.danger} onPress={() => act(p.id, () => disputePayment(p.id, 'The money did not reach me.'))} disabled={busy} />
+                  <BigButton label={t(STR.yesGot)} icon="checkmark" color={c.success} onPress={() => act(() => confirmPayment(p.id))} disabled={busy} />
+                  <BigButton label={t(STR.noGot)} icon="close" color={c.danger} onPress={() => act(() => disputePayment(p.id, 'The money did not reach me.'))} disabled={busy} />
                 </View>
               </View>
             ))}
@@ -240,57 +236,6 @@ export default function FarmerHomeScreen(): React.JSX.Element {
         </View>
       </ScrollView>
 
-      <Modal visible={!!popup} transparent animationType="fade" onRequestClose={close}>
-        <View style={S.backdrop}>
-          <View style={S.modal}>
-            {popup?.kind === 'offer' && !rejecting && (
-              <>
-                <Ionicons name="water" size={34} color={c.primary} style={{ alignSelf: 'center' }} />
-                <Text style={S.modalTitle}>{t(STR.offersTitle)}</Text>
-                <Text style={S.modalShop}>{popup.s.manager_name}</Text>
-                <Text style={S.modalBig}>{rs(popup.s.total_amount)}</Text>
-                <Text style={S.modalLine}>{litresText(popup.s.quantity_l)} {t(STR.litres)} × {rs(popup.s.price_per_l)} {t(STR.perLitre)}</Text>
-                <Text style={[S.modalLine, { color: Number(popup.s.water_pct ?? 0) >= 10 ? c.redText : c.greenText }]}>
-                  {Number(popup.s.water_pct ?? 0) >= 10 ? t(STR.water) : t(STR.good)}
-                </Text>
-                {!!err && <Text style={S.err}>{err}</Text>}
-                <View style={S.modalButtons}>
-                  <BigButton label={t(STR.accept)} icon="checkmark" color={c.success} disabled={busy} onPress={() => act(popup.s.id, () => acceptSale(popup.s.id))} />
-                  <BigButton label={t(STR.reject)} icon="close" color={c.danger} disabled={busy} onPress={() => setRejecting(true)} />
-                </View>
-                <Pressable onPress={() => { const sk = [...skipped, popup.s.id]; setSkipped(sk); next(popup.s.id, sk); }} style={S.laterBtn}><Text style={S.link}>{t(STR.later)}</Text></Pressable>
-              </>
-            )}
-            {popup?.kind === 'offer' && rejecting && (
-              <>
-                <Text style={S.modalTitle}>{t(STR.why)}</Text>
-                {[STR.rPrice, STR.rTest, STR.rElse].map((r) => (
-                  <Pressable key={r.en} disabled={busy} onPress={() => act(popup.s.id, () => refuseSale(popup.s.id, r.en))} style={[S.reason, { borderColor: c.danger }]}>
-                    <Text style={[S.reasonText, { color: c.redText }]}>{t(r)}</Text>
-                  </Pressable>
-                ))}
-                {!!err && <Text style={S.err}>{err}</Text>}
-                <Pressable onPress={() => setRejecting(false)} style={S.laterBtn}><Text style={S.link}>{t(STR.back)}</Text></Pressable>
-              </>
-            )}
-            {popup?.kind === 'payment' && (
-              <>
-                <Ionicons name="wallet" size={34} color={c.primary} style={{ alignSelf: 'center' }} />
-                <Text style={S.modalTitle}>{t(STR.gotMoney)}</Text>
-                <Text style={S.modalShop}>{popup.p.managerName} {t(STR.sent)}</Text>
-                <Text style={S.modalBig}>{rs(popup.p.amount)}</Text>
-                <Text style={S.modalLine}>{popup.p.method}{popup.p.reference ? ` · ${popup.p.reference}` : ''}</Text>
-                {!!err && <Text style={S.err}>{err}</Text>}
-                <View style={S.modalButtons}>
-                  <BigButton label={t(STR.yesGot)} icon="checkmark" color={c.success} disabled={busy} onPress={() => act(popup.p.id, () => confirmPayment(popup.p.id))} />
-                  <BigButton label={t(STR.noGot)} icon="close" color={c.danger} disabled={busy} onPress={() => act(popup.p.id, () => disputePayment(popup.p.id, 'The money did not reach me.'))} />
-                </View>
-                <Pressable onPress={() => { const sk = [...skipped, popup.p.id]; setSkipped(sk); next(popup.p.id, sk); }} style={S.laterBtn}><Text style={S.link}>{t(STR.later)}</Text></Pressable>
-              </>
-            )}
-          </View>
-        </View>
-      </Modal>
     </SafeAreaView>
   );
 }
@@ -317,6 +262,8 @@ const makeStyles = (c: ReturnType<typeof useTheme>['colors'], rtl: boolean) => S
   langBtn: { flexDirection: 'row', alignItems: 'center', gap: 6, backgroundColor: c.amberTint, borderRadius: 999, paddingHorizontal: 14, paddingVertical: 8 },
   langText: { color: c.primaryDeep, fontSize: 15, fontFamily: 'BricolageGrotesque_700Bold' },
   bell: { padding: 4 },
+  badge: { position: 'absolute', top: -2, right: -4, minWidth: 18, height: 18, borderRadius: 9, backgroundColor: c.danger, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 4 },
+  badgeText: { color: '#ffffff', fontSize: 11, fontFamily: 'BricolageGrotesque_700Bold' },
   body: { padding: 16, paddingBottom: 120, gap: 14 },
   hello: { fontSize: 22, color: c.text, fontFamily: 'BricolageGrotesque_700Bold', textAlign: rtl ? 'right' : 'left' },
   box: { borderWidth: 2, borderRadius: 18, padding: 14, gap: 10 },

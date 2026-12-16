@@ -1,5 +1,5 @@
-import { useState } from 'react'
-import { Link, useParams } from 'react-router-dom'
+import { useEffect, useState } from 'react'
+import { Link, useParams, useSearchParams } from 'react-router-dom'
 import { supabase } from '../../lib/supabase'
 import { useLoad } from '../../lib/useLoad'
 import { useAuth } from '../../context/AuthContext'
@@ -52,6 +52,14 @@ export default function FarmerDetail() {
   const unpaid = Math.max(0, Number(s.unpaid_amount || 0) - awaiting)
   const payouts = data?.payouts ?? []
   const pending = payouts.find((p) => p.status === 'sent')
+  // "pay now" links (pop-up, record milk, inventory) add ?pay=1: open the payment form by itself
+  const [params, setParams] = useSearchParams()
+  const wantsPay = params.get('pay') === '1'
+  useEffect(() => {
+    if (!wantsPay || !data) return
+    if (unpaid > 0 && !pending) setPaying(true)
+    setParams((p) => { p.delete('pay'); return p }, { replace: true })
+  }, [wantsPay, data, unpaid, pending, setParams])
 
   // litres accepted per day for the last 30 days
   const byDay = {}

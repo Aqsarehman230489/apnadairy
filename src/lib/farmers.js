@@ -18,4 +18,6 @@ export const setFarmerStatus = async (id, status, reason = null) => must(await s
 // center
 export const myFarmerRequests = async () => must(await supabase.rpc('my_farmer_requests')) ?? []
 export const answerFarmerRequest = async (id, accept, reason = null) => must(await supabase.rpc('answer_farmer_request', { p_request: id, p_accept: accept, p_reason: reason }))
+// farmers rate their milk center in the app; shown under My shop > Reviews > From farmers
+export const myFarmerReviews = async (centerId) => must(await supabase.from('center_reviews').select('id, rating, comment, created_at, updated_at, farmer:profiles(full_name)').eq('area_manager_id', centerId).order('updated_at', { ascending: false }).limit(50)) ?? []
 export const myCenterReviews = async (centerId) => must(await supabase.from('center_reviews').select('id, rating, comment, created_at, updated_at').eq('area_manager_id', centerId).order('updated_at', { ascending: false }).limit(50))

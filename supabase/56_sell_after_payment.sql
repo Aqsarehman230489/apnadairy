@@ -137,7 +137,8 @@ begin
   elsif tg_op = 'UPDATE' and new.status is distinct from old.status and new.status in ('confirmed', 'disputed') and auth.uid() = v_profile then
     perform public.notify(v_owner, 'payment_answer', v_farmer || case when new.status = 'confirmed' then ' confirmed your payment' else ' says the payment did not arrive' end,
             'Rs ' || round(new.amount) || case when new.farmer_note is not null then '. ' || new.farmer_note else '' end || '.'
-            || case when new.status = 'confirmed' then ' The milk is in your stock now and can be sold.' else '' end, '/manager/farmers', new.status = 'disputed');
+            || case when new.status = 'confirmed' then ' The milk is in your stock now and can be sold.' else '' end,
+            case when new.status = 'confirmed' then '/manager/shop' else '/manager/farmers/' || new.farmer_id end, new.status = 'disputed');
   end if;
   return new;
 end;

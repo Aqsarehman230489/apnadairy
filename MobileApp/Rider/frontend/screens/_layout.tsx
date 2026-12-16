@@ -21,7 +21,7 @@ const STR = {
   dashboard: { en: 'Dashboard', ur: 'ڈیش بورڈ' },
   current: { en: 'Current', ur: 'موجودہ' },
   chat: { en: 'Chat', ur: 'چیٹ' },
-  performance: { en: 'Performance', ur: 'کارکردگی' },
+  performance: { en: 'Stats', ur: 'کارکردگی' }, // short so the tab label fits
 };
 
 function makeIcon(iconName: string, iconNameOutline: string) {
@@ -54,7 +54,7 @@ export default function RiderTabsLayout() {
         tabBarStyle: {
           backgroundColor: c.surface,
           borderTopColor: c.secondary,
-          borderTopWidth: 2,
+          borderTopWidth: 1, // 2px top border clips tab labels on web
           height: tabBarHeight,
           paddingTop: 6,
           paddingBottom: tabBarPaddingBottom,
@@ -65,7 +65,8 @@ export default function RiderTabsLayout() {
         },
         tabBarActiveTintColor: c.primaryDeep,
         tabBarActiveBackgroundColor: c.accent,
-        tabBarItemStyle: { borderRadius: 16, marginHorizontal: 2, marginVertical: 4, paddingHorizontal: 0 },
+        // no vertical margin: it took space from the label and cut it off
+        tabBarItemStyle: { borderRadius: 16, marginHorizontal: 2, paddingHorizontal: 0 },
         tabBarInactiveTintColor: c.textMuted,
         // Labels (EN + longer Urdu) must never clip: smaller fixed
         // size, no font-scaling blow-up, full item width.

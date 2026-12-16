@@ -257,12 +257,12 @@ export default function ProfileScreen() {
 {farmer.verificationStatus !== 'APPROVED' && (
           <Card style={[S.verifyCard, {
             backgroundColor:
-              farmer.verificationStatus === 'APPROVED' ? c.greenTint
+              (farmer.verificationStatus as string) === 'APPROVED' ? c.greenTint
               : farmer.verificationStatus === 'REJECTED' ? c.redTint
               : farmer.verificationStatus === 'SUBMITTED' || farmer.verificationStatus === 'PENDING' ? c.yellowTint
               : c.blueTint,
             borderLeftColor:
-              farmer.verificationStatus === 'APPROVED' ? c.gGreen
+              (farmer.verificationStatus as string) === 'APPROVED' ? c.gGreen
               : farmer.verificationStatus === 'REJECTED' ? c.gRed
               : farmer.verificationStatus === 'SUBMITTED' || farmer.verificationStatus === 'PENDING' ? c.gYellow
               : c.gBlue,

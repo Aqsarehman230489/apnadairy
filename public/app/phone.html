@@ -37,7 +37,9 @@
   }
   .island { position: absolute; left: 50%; top: 10px; width: 112px; height: 30px; margin-left: -56px; border-radius: 20px; background: #000; z-index: 3; }
   .icons { display: flex; gap: 6px; align-items: center; }
-  iframe { position: absolute; left: 0; top: 44px; width: var(--w); height: calc(var(--h) - 44px); border: 0; background: #f7f1e3; }
+  /* the app stops above a strip for the home bar, so the tab labels at the bottom are never covered */
+  iframe { position: absolute; left: 0; top: 44px; width: var(--w); height: calc(var(--h) - 44px - 28px); border: 0; background: #f7f1e3; }
+  .homezone { position: absolute; left: 0; right: 0; bottom: 0; height: 28px; background: #f7f1e3; z-index: 1; pointer-events: none; }
   .home { position: absolute; left: 50%; bottom: 8px; width: 134px; height: 5px; margin-left: -67px; border-radius: 3px; background: rgba(0, 0, 0, .35); z-index: 2; pointer-events: none; }
   .caption { margin-top: 22px; display: flex; gap: 14px; align-items: center; color: #4c5a50; font-size: 14px; }
   .caption b { color: #173a28; }
@@ -63,6 +65,7 @@
           </span>
         </div>
         <iframe id="app" title="ApnaDairy app" allow="geolocation; camera; clipboard-write"></iframe>
+        <div class="homezone"></div>
         <div class="home"></div>
       </div>
     </div>

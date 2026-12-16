@@ -165,27 +165,53 @@ export default function RecordMilk() {
     } catch (e) { toast(e.message, 'error') }
   }
   const again = () => { setStep(0); setFarmerId(''); setQuantity(''); setReading(null); setAi(null); setPrice(''); setDone(null); setQ('') }
+  // the farmer answers in the app: check every few seconds so this screen changes by itself
+  const waitingId = done?.accepted && !done.answered && !done.refused ? done.id : null
+  const toastRef = useRef(toast)
+  toastRef.current = toast
+  useEffect(() => {
+    if (!waitingId) return
+    let alive = true
+    const t = setInterval(async () => {
+      try {
+        const row = await collectionById(waitingId)
+        if (!alive || !row || row.status === 'offered') return
+        const name = row.farmer?.full_name ?? 'The farmer'
+        if (row.status === 'accepted') {
+          setDone((d) => (d?.id === waitingId ? { ...d, answered: true, row } : d))
+          toastRef.current(`${name} accepted. Pay them now.`)
+        } else {
+          setDone((d) => (d?.id === waitingId ? { ...d, refused: true, row } : d))
+          toastRef.current(`${name} refused the offer.`, 'error')
+        }
+      } catch { /* try again on the next check */ }
+    }, 4000)
+    return () => { alive = false; clearInterval(t) }
+  }, [waitingId])
 
   if (done) {
     return (
       <div className="mx-auto max-w-[560px] pt-6">
         <div className="panel animate-pop p-7 text-center">
-          <span className={`mx-auto grid h-16 w-16 place-items-center rounded-full ${done.accepted ? 'bg-mint-soft text-forest' : 'bg-[#f8e2dc] text-danger'}`}>
-            <Icon name={done.accepted ? 'check' : 'x'} size={30} />
+          <span className={`mx-auto grid h-16 w-16 place-items-center rounded-full ${done.accepted && !done.refused ? 'bg-mint-soft text-forest' : 'bg-[#f8e2dc] text-danger'}`}>
+            <Icon name={done.refused || !done.accepted ? 'x' : done.answered ? 'check' : 'clock'} size={30} />
           </span>
-          <h1 className="display mt-4 text-[28px] text-forest-deep">{done.answered ? 'Farmer accepted' : done.accepted ? 'Show the farmer the offer' : 'Recorded as not bought'}</h1>
+          <h1 className="display mt-4 text-[28px] text-forest-deep">{done.answered ? 'Farmer accepted' : done.refused ? 'Farmer refused' : done.accepted ? 'Offer sent' : 'Recorded as not bought'}</h1>
           <p className="mt-2 text-muted">
             {done.answered
               ? <>{farmer.full_name} accepted {litres(qty)} at {rs(price)} per litre. Receipt {done.row?.receipt_no} was generated.</>
+              : done.refused
+              ? <>{farmer.full_name} did not accept the offer.{done.row?.reject_reason ? ` ${done.row.reject_reason}.` : ''} Not added to your stock.</>
               : done.accepted
               ? <>{litres(qty)} at {rs(price)} per litre = <b className="text-ink">{rs(Math.round(qty * price))}</b></>
               : <>Not added to your stock.</>}
           </p>
-          {done.accepted && !done.answered && (
+          {done.accepted && !done.answered && !done.refused && (
             <div className="mt-5 rounded-2xl bg-cream px-4 py-3 text-left text-[13px] text-muted">
-              <p className="flex items-center gap-2 font-semibold text-ink"><Icon name="clock" size={15} />What did {farmer.full_name.split(' ')[0]} say?</p>
-              <p className="mt-1">They can also answer in the app until {new Date(done.until).toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' })}.</p>
-              <div className="mt-3 flex flex-wrap gap-2 border-t border-line pt-3">
+              <p className="flex items-center gap-2 font-semibold text-ink"><span className="h-2.5 w-2.5 animate-pulse rounded-full bg-haldi" />Waiting for {farmer.full_name.split(' ')[0]} to answer in the app…</p>
+              <p className="mt-1">This screen changes by itself when they answer. They can answer until {new Date(done.until).toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' })}.</p>
+              <p className="mt-3 border-t border-line pt-3">Or, if they answered here at the counter:</p>
+              <div className="mt-2 flex flex-wrap gap-2">
                 <button className="btn-primary btn-sm" onClick={() => farmerSays(true)}><Icon name="check" size={15} />Farmer accepted</button>
                 <button className="btn-secondary btn-sm" onClick={() => farmerSays(false)}>Farmer refused</button>
               </div>
@@ -197,18 +223,19 @@ export default function RecordMilk() {
                 <p className="text-[12.5px] text-amber">Now due to {farmer.full_name.split(' ')[0]}</p>
                 <p className="display num text-[24px] text-forest-deep">{rs(Math.round(Number(done.row?.total_amount ?? qty * price)))}</p>
               </div>
-              <Link to={`/manager/farmers/${farmer.id}`} className="btn-secondary btn-sm"><Icon name="wallet" size={15} />Pay the farmer</Link>
+              <Link to={`/manager/farmers/${farmer.id}?pay=1`} className="btn-primary btn-sm"><Icon name="wallet" size={15} />Pay the farmer now</Link>
             </div>
           )}
           {done.answered && done.row?.receipt_no && (
             <button className="mt-3 text-[13.5px] font-semibold text-forest hover:underline" onClick={() => setReceipt(done.row)}>View receipt {done.row.receipt_no}</button>
           )}
-          {done.accepted && (
+          {done.accepted && !done.refused && (
             <div className="mt-6 rounded-2xl bg-mint-soft px-4 py-4 text-left text-[14px] text-forest">
               <p><b>{done.answered ? `${farmer.full_name.split(' ')[0]} accepted. Pay now: the ${litres(qty)} joins your stock once ${farmer.full_name.split(' ')[0]} says the money arrived.` : `Next: ${farmer.full_name.split(' ')[0]} accepts, you pay, and once the money arrives the milk joins your stock.`}</b></p>
               <div className="mt-3 flex flex-wrap gap-2">
-                <Link to={`/manager/farmers/${farmer.id}`} className="btn-primary btn-sm"><Icon name="wallet" size={15} />Pay the farmer</Link>
+                {done.answered && <Link to={`/manager/farmers/${farmer.id}?pay=1`} className="btn-primary btn-sm"><Icon name="wallet" size={15} />Pay the farmer now</Link>}
                 <Link to={`/manager/shop?list=${farmer.milk_type}`} className="btn-secondary btn-sm"><Icon name="store" size={15} />{listing ? 'Add litres to the app listing' : 'List it on the app'}</Link>
+                {done.answered && <Link to="/manager/bulk-requests" className="btn-secondary btn-sm"><Icon name="gavel" size={15} />Offer to bulk buyers</Link>}
               </div>
             </div>
           )}
@@ -326,6 +353,7 @@ export default function RecordMilk() {
             <div className="mt-5 flex flex-wrap justify-center gap-2">
               {device && (testing
                 ? <button className="btn-on-dark" onClick={() => { cancelTest.current = true }} disabled={test.finishing}>Cancel test</button>
+                : reading && !badReading && !scanning ? null
                 : <button className="btn-haldi" onClick={scan} disabled={scanning || deviceOff}>{reading ? 'Test again' : 'Take reading'}</button>)}
             </div>
             {!device && !deviceOff && (

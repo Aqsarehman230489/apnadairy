@@ -16,7 +16,7 @@ export default function NotificationBell({ light = false }) {
     let alive = true
     const load = () => myNotifications().then((l) => alive && setList(l)).catch(() => {})
     load()
-    const t = setInterval(load, 60000)
+    const t = setInterval(load, 10000) // every 10 s so new alerts show without a refresh
     return () => { alive = false; clearInterval(t) }
   }, [pathname])
   useEffect(() => { flushEmailOutbox() }, [])

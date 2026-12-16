@@ -18,6 +18,7 @@ import Sheet from '../../components/Sheet'
 import { HillsStrip } from '../../components/Farm'
 import { qtyText, perUnit } from '../../lib/b2b'
 import { phoneError, numberError, firstError, prettyPhone } from '../../lib/validate'
+import { myFarmerReviews } from '../../lib/farmers'
 import ProductImage from '../../components/ProductImage'
 import { STAGES, stageNow, priceAt } from '../../lib/pricing'
 
@@ -497,13 +498,53 @@ export function Stars({ value, size = 15 }) {
 function Reviews({ data, reload }) {
   const [from, setFrom] = useState('customers')
   const biz = data?.bizReviews ?? []
+  // milk centers also get rated by their farmers in the farmer app
+  const centerId = data && !data.byproduct ? data.center?.id : null
+  const { data: farmerList } = useLoad(() => (centerId ? myFarmerReviews(centerId).catch(() => []) : Promise.resolve([])), [centerId])
   return (
     <div className="grid gap-4">
       <Segmented size="sm" value={from} onChange={setFrom} options={[
         { value: 'customers', label: 'From customers', count: data?.reviews.length },
         { value: 'businesses', label: 'From businesses', count: biz.length },
+        ...(centerId ? [{ value: 'farmers', label: 'From farmers', count: farmerList?.length }] : []),
       ]} />
-      {from === 'customers' ? <CustomerReviews data={data} reload={reload} /> : <BusinessReviews list={biz} loading={!data} />}
+      {from === 'customers' ? <CustomerReviews data={data} reload={reload} />
+        : from === 'farmers' ? <FarmerReviews list={farmerList ?? []} loading={!farmerList} />
+        : <BusinessReviews list={biz} loading={!data} />}
+    </div>
+  )
+}
+
+function FarmerReviews({ list, loading }) {
+  if (loading) return <div className="skeleton h-40 rounded-[20px]" />
+  if (list.length === 0) return <div className="panel"><EmptyState title="No ratings from farmers yet">Farmers who sell milk to you can rate your shop in their app.</EmptyState></div>
+  const avg = list.reduce((n, r) => n + r.rating, 0) / list.length
+  return (
+    <div className="grid gap-4">
+      <section className="panel flex flex-wrap items-center gap-5 p-5 sm:p-6">
+        <p className="display num text-[52px] leading-none text-forest-deep">{avg.toFixed(1)}</p>
+        <div>
+          <Stars value={avg} size={18} />
+          <p className="mt-1 text-[13px] text-muted">{list.length} {list.length === 1 ? 'rating' : 'ratings'} from your farmers.</p>
+        </div>
+      </section>
+      <ul className="grid gap-3">
+        {list.map((r) => (
+          <li key={r.id} className="panel p-5">
+            <div className="flex items-start justify-between gap-3">
+              <div className="flex min-w-0 items-center gap-3">
+                <span className="grid h-9 w-9 shrink-0 place-items-center rounded-full bg-mint-soft text-[13px] font-bold text-forest-deep">{(r.farmer?.full_name ?? 'F').charAt(0)}</span>
+                <div className="min-w-0">
+                  <p className="truncate font-semibold">{r.farmer?.full_name ?? 'A farmer'}</p>
+                  <p className="text-[12px] text-muted">{relative(r.updated_at ?? r.created_at)}</p>
+                </div>
+              </div>
+              <Stars value={r.rating} />
+            </div>
+            {r.comment && <p className="mt-3 text-[14.5px]">{r.comment}</p>}
+          </li>
+        ))}
+      </ul>
     </div>
   )
 }

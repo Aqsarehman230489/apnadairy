@@ -564,7 +564,8 @@ begin
 
   -- today at the live center (or the first center): an order waiting for a rider, one on the way, one ready for pickup
   k := cardinality(centers);
-  select g into v_cu from generate_subscripts(cust, 1) g where cust_city[g] = ccity[k] order by g limit 1;
+  -- the customer and rider used live (bilal ahmed, waseem akram) start with no open order, so the live order is the only one
+  select g into v_cu from generate_subscripts(cust, 1) g where cust_city[g] = ccity[k] and cust_nm[g] <> 'Bilal Ahmed' order by g limit 1;
   if v_cu is null then v_cu := 1; end if;
   select x2.id, x2.price into x, v_price from demo_prod x2 where x2.ck = k order by (x2.mt = 'buffalo') desc limit 1;
   -- waiting for a rider (the shop presses Find a rider live)
@@ -575,10 +576,11 @@ begin
   returning id into v_order;
   insert into shop_order_items (order_id, product_id, name, category, milk_type, unit, quantity, unit_price)
   select v_order, x, name, 'milk', milk_type, 'litre', 3, v_price from products where id = x;
-  -- on the way with a rider, with a chat
-  v_cu := 1 + v_cu % cardinality(cust);
-  select g into i from generate_subscripts(riders, 1) g where r_state[g] = 'active' and r_city[g] = ccity[k] order by g limit 1;
-  if i is null then i := 1; end if;
+  -- on the way with a rider, with a chat (a demo rider, not waseem)
+  select g into v_cu from generate_subscripts(cust, 1) g where cust_city[g] = ccity[k] and cust_nm[g] <> 'Bilal Ahmed' and g <> v_cu order by g limit 1;
+  if v_cu is null then v_cu := 1; end if;
+  select g into i from generate_subscripts(riders, 1) g where r_state[g] = 'active' and r_city[g] = ccity[k] and r_name[g] <> 'Waseem Akram' order by g limit 1;
+  if i is null then i := 2; end if;
   insert into shop_orders (area_manager_id, customer_id, customer_name, customer_phone, channel, delivery_address, status, total_amount, created_at,
                            delivery_type, customer_lat, customer_lng, payment_method, rider_id, delivery_fee, rider_step, picked_up_at)
   values (centers[k], cust[v_cu], cust_nm[v_cu], cust_ph[v_cu], 'app', cust_addr[v_cu], 'out_for_delivery', 2 * v_price, now() - interval '32 minutes',
@@ -597,6 +599,7 @@ begin
     (o, centers[k], cust[v_cu], riders[i], 'rider', 'On my way, about 8 minutes.', now() - interval '9 minutes');
   -- ready for pickup, paid by bank transfer
   v_cu := 1 + v_cu % cardinality(cust);
+  if cust_nm[v_cu] = 'Bilal Ahmed' then v_cu := 1 + v_cu % cardinality(cust); end if;
   insert into shop_orders (area_manager_id, customer_id, customer_name, customer_phone, channel, status, total_amount, created_at, delivery_type, payment_method, payment_receipt_path)
   values (centers[k], cust[v_cu], cust_nm[v_cu], cust_ph[v_cu], 'app', 'preparing', 5 * v_price, now() - interval '22 minutes', 'pickup', 'bank_transfer', '/demo/docs/bank_transfer.jpg')
   returning id into v_order;

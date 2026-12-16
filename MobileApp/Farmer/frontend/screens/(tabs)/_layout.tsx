@@ -15,6 +15,7 @@ import { useRoleGuard } from '@shared/services/roleGuard';
 import { useLanguage } from '@shared/i18n/LanguageContext';
 import { STR_COMMON } from '@shared/i18n/common';
 import { useTabBarMetrics, TAB_SCENE_BOTTOM_PADDING } from '@shared/utils/tabBar';
+import { FarmerAlerts } from '@farmer/components/FarmerAlerts';
 
 // Tab titles (English + Urdu).
 const STR = {
@@ -42,6 +43,7 @@ export default function TabsLayout() {
   const { t } = useLanguage();
   const { tabBarHeight, tabBarPaddingBottom } = useTabBarMetrics();
   return (
+    <>
     <Tabs
       screenOptions={{
         headerShown: false,
@@ -63,7 +65,8 @@ export default function TabsLayout() {
         },
         tabBarActiveTintColor: c.primaryDeep,
         tabBarActiveBackgroundColor: c.secondary,
-        tabBarItemStyle: { borderRadius: 16, marginHorizontal: 4, marginVertical: 4 },
+        // no vertical margin: it took space from the label and cut it off
+        tabBarItemStyle: { borderRadius: 16, marginHorizontal: 4 },
         tabBarInactiveTintColor: c.textMuted,
         tabBarAllowFontScaling: false,
         tabBarLabelStyle: {
@@ -104,5 +107,8 @@ export default function TabsLayout() {
         }}
       />
     </Tabs>
+    {/* offer and payment pop-ups on every tab */}
+    <FarmerAlerts />
+    </>
   );
 }

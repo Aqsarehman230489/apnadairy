@@ -205,10 +205,10 @@ export default function RecordMilk() {
           )}
           {done.accepted && (
             <div className="mt-6 rounded-2xl bg-mint-soft px-4 py-4 text-left text-[14px] text-forest">
-              <p><b>{done.answered ? `${litres(qty)} is now in your stock.` : `Joins your stock when ${farmer.full_name.split(' ')[0]} accepts.`}</b></p>
+              <p><b>{done.answered ? `${farmer.full_name.split(' ')[0]} accepted. Pay now: the ${litres(qty)} joins your stock once ${farmer.full_name.split(' ')[0]} says the money arrived.` : `Next: ${farmer.full_name.split(' ')[0]} accepts, you pay, and once the money arrives the milk joins your stock.`}</b></p>
               <div className="mt-3 flex flex-wrap gap-2">
-                <Link to={`/manager/shop?list=${farmer.milk_type}`} className="btn-primary btn-sm"><Icon name="store" size={15} />{listing ? 'Add litres to the app listing' : 'List it on the app'}</Link>
-                <Link to="/manager/bulk-requests" className="btn-secondary btn-sm"><Icon name="gavel" size={15} />Offer to bulk buyers</Link>
+                <Link to={`/manager/farmers/${farmer.id}`} className="btn-primary btn-sm"><Icon name="wallet" size={15} />Pay the farmer</Link>
+                <Link to={`/manager/shop?list=${farmer.milk_type}`} className="btn-secondary btn-sm"><Icon name="store" size={15} />{listing ? 'Add litres to the app listing' : 'List it on the app'}</Link>
               </div>
             </div>
           )}

@@ -43,7 +43,7 @@ export default function Collection() {
   }
   // the farmer answers at the center and the area manager records it
   const answer = (c, accept) => run(c, () => recordFarmerAnswer(c.id, accept),
-    (r) => r === 'expired' ? 'This offer had expired, so it was closed.' : accept ? `${c.farmer?.full_name} accepted. ${litres(c.quantity_l)} added to stock.` : `${c.farmer?.full_name} refused the offer.`)
+    (r) => r === 'expired' ? 'This offer had expired, so it was closed.' : accept ? `${c.farmer?.full_name} accepted. Pay the farmer: the ${litres(c.quantity_l)} joins your stock once they say the money arrived.` : `${c.farmer?.full_name} refused the offer.`)
   const cancel = async (c) => {
     const reason = await confirm({ title: c.status === 'offered' ? 'Cancel this offer?' : 'Cancel this collection?',
       body: `${litres(c.quantity_l)} from ${c.farmer?.full_name}. ${c.status === 'accepted' ? 'The milk leaves your stock. ' : ''}The reason is saved in the history and the farmer sees it.`,

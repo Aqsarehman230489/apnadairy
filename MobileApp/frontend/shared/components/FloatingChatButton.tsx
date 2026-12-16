@@ -40,6 +40,8 @@ export function FloatingChatButton() {
   if (!segments[0]) return null;
   // Pre-app screens.
   if (HIDDEN_FIRST_SEGMENTS.has(segments[0])) return null;
+  // farmers get a simple app without the floating helper
+  if (segments[0] === '(tabs)' || ['milk', 'payments', 'sales', 'documents', 'notifications'].includes(segments[0])) return null;
   if (segments.includes('onboarding')) return null;
   // NEVER on any chat screen — the button would sit on top of the chat
   // input / Send button: top-level /chat, the (tabs) assistant tab,

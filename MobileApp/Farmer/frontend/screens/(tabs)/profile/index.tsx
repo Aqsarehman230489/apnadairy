@@ -65,25 +65,20 @@ const STR = {
 /** Hub menu rows and their routes, grouped. `key` is a STR key. */
 const MENU_ICONS: Record<string, string> = { personal: 'person-outline', farm: 'leaf-outline', myDocs: 'document-text-outline', payments: 'wallet-outline', notifications: 'notifications-outline', language: 'language-outline', security: 'shield-checkmark-outline', darkMode: 'moon-outline', changePassword: 'key-outline', complaints: 'chatbubble-ellipses-outline', helpCenter: 'help-circle-outline', reportBug: 'bug-outline' };
 
+// kept short for farmers: basic details, payments, language, password, one help row
 const ACCOUNT: Array<{ key: string; route: string }> = [
   { key: 'personal', route: '/profile/edit-personal' },
   { key: 'farm', route: '/profile/edit-farm' },
-  { key: 'myDocs', route: '/profile/my-documents' },
   { key: 'payments', route: '/payments' },
 ];
 
 const SETTINGS: Array<{ key: string; route: string }> = [
-  { key: 'notifications', route: '/notifications' },
   { key: 'language', route: '/(customer)/profile/language' },
-  { key: 'security', route: '/(customer)/profile/security?role=farmer' },
-  { key: 'darkMode', route: '/(customer)/profile/appearance' },
   { key: 'changePassword', route: '/profile/change-password' },
 ];
 
 const SUPPORT: Array<{ key: string; route: string }> = [
-  { key: 'complaints', route: '/complaints' },
   { key: 'helpCenter', route: '/complaints' },
-  { key: 'reportBug', route: '/complaints' },
 ];
 
 /** Badge label matching the farmer's verification status. */
@@ -259,6 +254,7 @@ export default function ProfileScreen() {
 
           {/* Verification card tinted by status: green approved, red
               rejected, yellow in review, blue incomplete. */}
+{farmer.verificationStatus !== 'APPROVED' && (
           <Card style={[S.verifyCard, {
             backgroundColor:
               farmer.verificationStatus === 'APPROVED' ? c.greenTint
@@ -275,6 +271,7 @@ export default function ProfileScreen() {
             <Text style={[S.cardMessage, dark && { color: c.textMuted }]}>{verificationMessage(farmer.verificationStatus, t)}</Text>
             <AppButton label={t(STR.viewVerification)} variant="outline" onPress={() => router.push('/verification' as never)} />
           </Card>
+          )}
 
           {renderGroup(t(STR.account), ACCOUNT, c.blueTint, c.gBlue, c.blueText)}
           {renderGroup(t(STR.settings), SETTINGS, c.greenTint, c.gGreen, c.greenText)}

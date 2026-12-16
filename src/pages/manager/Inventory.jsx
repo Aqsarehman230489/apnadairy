@@ -4,7 +4,7 @@ import { useUi } from '../../context/UiContext'
 import { Link } from 'react-router-dom'
 import {
   milkStock, myMilkShelf, stockBatches, usageLog, recordUsage, undoUsage, shelfBatches, stockLeft, milkLabel, usageLabel, timeOf,
-  dayBook, myFirstDay, todayKey, runMilkExpiry, shelfHours, modelShelfLeft, milkDay, gradeLabel, dateTimeShort,
+  dayBook, myFirstDay, todayKey, runMilkExpiry, shelfHours, modelShelfLeft, milkDay, gradeLabel, dateTimeShort, milkWaitingPayment,
 } from '../../lib/center'
 import { litres, date, relative, rs } from '../../lib/format'
 import PageHeader from '../../components/PageHeader'
@@ -21,8 +21,8 @@ const TYPES = ['buffalo', 'cow', 'mixed']
 export default function Inventory() {
   const { data, error, reload } = useLoad(async () => {
     await runMilkExpiry().catch(() => null)   // milk past its 2 days leaves the stock first
-    const [stock, batches, usage, shelf] = await Promise.all([milkStock(), stockBatches(), usageLog(), myMilkShelf()])
-    return { stock, batches, usage, shelf }
+    const [stock, batches, usage, shelf, waiting] = await Promise.all([milkStock(), stockBatches(), usageLog(), myMilkShelf(), milkWaitingPayment().catch(() => [])])
+    return { stock, batches, usage, shelf, waiting }
   })
   const [usage, setUsage] = useState(null)
 
@@ -33,6 +33,7 @@ export default function Inventory() {
         <button className="btn-primary" onClick={() => setUsage({})}><Icon name="minus" size={17} />Take milk out</button>
       </PageHeader>
       <Alert>{error}</Alert>
+      <WaitingPayment rows={data?.waiting} />
       <MilkStock data={data} onChanged={reload} />
       <DayBook stamp={data} />
       <UsageForm key={usage ? 'usage-' + (usage.milk_type ?? '') : 'usage-closed'} value={usage} stock={data?.stock} onClose={() => setUsage(null)} onSaved={reload} />
@@ -226,3 +227,25 @@ function UsageForm({ value, stock, onClose, onSaved }) {
   )
 }
 
+
+// milk the shop bought but cannot sell yet: the farmer must be paid and say the money arrived
+function WaitingPayment({ rows }) {
+  if (!rows?.length) return null
+  const total = rows.reduce((a, r) => a + Number(r.litres), 0)
+  const STATE = { unpaid: 'Not paid yet', waiting_farmer: 'Paid, waiting for the farmer to say yes', disputed: 'The farmer says the money did not arrive' }
+  return (
+    <Card title={`${litres(total)} waiting for payment`} subtitle="Pay the farmer. The milk joins your stock and can be sold once the farmer says the money arrived." className="mb-4 sm:mb-5">
+      <ul className="grid gap-2">
+        {rows.map((r) => (
+          <li key={r.farmer_id + r.milk_type + r.state} className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-line px-3.5 py-2.5">
+            <div className="min-w-0">
+              <p className="font-semibold">{r.farmer_name} <span className="font-normal text-muted">· {litres(r.litres)} {(milkLabel[r.milk_type] ?? r.milk_type).toLowerCase()} · {rs(Math.round(Number(r.amount)))}</span></p>
+              <p className={`text-[13px] ${r.state === 'disputed' ? 'text-danger' : 'text-muted'}`}>{STATE[r.state] ?? r.state}</p>
+            </div>
+            {r.state === 'unpaid' && <Link to={`/manager/farmers/${r.farmer_id}`} className="btn-primary btn-sm">Pay {rs(Math.round(Number(r.amount)))}</Link>}
+          </li>
+        ))}
+      </ul>
+    </Card>
+  )
+}

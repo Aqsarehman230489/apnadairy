@@ -9,7 +9,7 @@ import { useLanguage } from '@shared/i18n/LanguageContext';
 import { getMyCenterRating, rateCenter } from '@farmer/services/linkingService';
 
 const STR = {
-  title: { en: 'Rate your manager', ur: 'اپنے مینیجر کو ریٹ کریں' },
+  title: { en: 'Rate your shop', ur: 'اپنی دکان کو ریٹ کریں' },
   comment: { en: 'A few words (optional)', ur: 'چند الفاظ (اختیاری)' },
   save: { en: 'Save rating', ur: 'ریٹنگ محفوظ کریں' },
   saved: { en: 'Thank you. Your manager can see your rating.', ur: 'شکریہ۔ آپ کا مینیجر آپ کی ریٹنگ دیکھ سکتا ہے۔' },

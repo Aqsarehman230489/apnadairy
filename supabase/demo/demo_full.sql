@@ -147,7 +147,7 @@ declare
   v_ts timestamptz; v_shift milk_shift; v_qty numeric; v_temp numeric; v_ph numeric; v_ec numeric; v_rnd numeric;
   v_dec text; v_reason text; v_status collection_status; v_quality quality_grade; v_score int; v_shelf numeric; v_water numeric; v_wchance numeric;
   v_rate numeric; v_price numeric; v_reading uuid; v_coll uuid; v_cnt int;
-  v_amount numeric; v_litres numeric; v_ids uuid[]; v_pid uuid; v_pstatus payout_status;
+  v_amount numeric; v_litres numeric; v_ids uuid[]; v_pid uuid; v_pstatus payout_status; v_pt timestamptz;
   v_order uuid; v_total numeric; v_fee numeric; v_rider uuid; v_deliv boolean; v_pay text; v_ostat shop_order_status; v_cu int; v_p record;
   v_rating int; v_walk numeric; v_list numeric;
   v_reviews5 text[] := array['Doodh bilkul khalis tha, malai bohat achi aayi.','Always fresh and on time. Best milk shop in our area.','Rider was polite, milk was still cold.',
@@ -429,25 +429,31 @@ begin
     from milk_collections c where c.device_reading_id = r.id and c.status = 'offered';
   update milk_collections set collected_at = now() - interval '6 minutes', reading_at = now() - interval '6 minutes' where status = 'offered';
 
-  -- ---------- 5. weekly payments to farmers (the last one may still wait for the farmer) ----------
+  -- ---------- 5. payments: each day's milk is paid the same evening and the farmer confirms it ----------
+  -- (milk can only be sold after the farmer says the money arrived). at the live center two stay open for the demo:
+  -- razia sultana has not confirmed yesterday's payment yet, and one farmer says an older payment did not arrive.
   for i in 1..cardinality(f_id) loop
-    foreach d in array array[28, 21, 14, 7, 2] loop
+    for d in reverse 29..0 loop
+      v_pt := least(pg_temp.pk(-d, '20:00'), now() - interval '20 minutes');
       select coalesce(array_agg(id), '{}'), coalesce(sum(total_amount), 0), coalesce(sum(quantity_l), 0), count(*)
         into v_ids, v_amount, v_litres, v_cnt
-        from milk_collections where farmer_id = f_id[i] and status = 'accepted' and payment = 'unpaid' and collected_at < pg_temp.pk(-d, '12:00');
+        from milk_collections where farmer_id = f_id[i] and status = 'accepted' and payment = 'unpaid' and collected_at < v_pt - interval '5 minutes';
       continue when v_cnt = 0;
-      v_pstatus := case when d = 2 and i % 3 = 0 then 'sent' else 'confirmed' end;
-      if d = 2 and f_center[i] = cardinality(centers) and v_live is not null and i % 10 = 1 then v_pstatus := 'disputed'; end if;
+      v_pstatus := 'confirmed';
+      if f_center[i] = cardinality(centers) and v_live is not null then
+        if d = 2 and i % 10 = 1 then v_pstatus := 'disputed'; end if;
+        if d = 1 and (select full_name from farmers where id = f_id[i]) = 'Razia Sultana' then v_pstatus := 'sent'; end if;
+      end if;
       insert into farmer_payouts (area_manager_id, farmer_id, amount, litres, collections, method, reference, status, receipt_no, farmer_note, created_at, answered_at, disputed_collections)
       values (centers[f_center[i]], f_id[i], v_amount, v_litres, v_cnt, f_method[i],
               case f_method[i] when 'cash' then null when 'bank' then 'IBFT' || lpad((abs(hashtext(f_id[i]::text || d))::bigint % 100000000)::text, 8, '0')
                    else lpad((abs(hashtext(f_id[i]::text || d))::bigint % 10000000000)::text, 10, '0') end,
               v_pstatus, 'AD-P-' || lpad(nextval('payout_receipt_seq')::text, 6, '0'),
               case when v_pstatus = 'disputed' then 'Only Rs 2,000 reached my account. The rest of this payment is missing.' end,
-              pg_temp.pk(-d, '15:30'), case when v_pstatus <> 'sent' then pg_temp.pk(-d, '19:10') end,
+              v_pt, case when v_pstatus <> 'sent' then least(v_pt + interval '40 minutes', now() - interval '2 minutes') end,
               case when v_pstatus = 'disputed' then v_ids end)
       returning id into v_pid;
-      update milk_collections set payment = 'paid', paid_at = pg_temp.pk(-d, '15:30'), payout_id = v_pid where id = any(v_ids);
+      update milk_collections set payment = 'paid', paid_at = v_pt, payout_id = v_pid where id = any(v_ids);
     end loop;
   end loop;
 
@@ -732,8 +738,9 @@ begin
     for v_p in select * from demo_prod where demo_prod.ck = k loop
       v_walk := 0;   -- the balance
       for d in reverse 29..0 loop
-        select coalesce(sum(quantity_l), 0) into v_litres from milk_collections
-         where area_manager_id = centers[k] and milk_type = v_p.mt and status = 'accepted' and (collected_at at time zone 'Asia/Karachi')::date = v_today - d;
+        select coalesce(sum(quantity_l), 0) into v_litres from milk_collections mc
+         where mc.area_manager_id = centers[k] and mc.milk_type = v_p.mt and mc.status = 'accepted' and (mc.collected_at at time zone 'Asia/Karachi')::date = v_today - d
+           and exists (select 1 from farmer_payouts x where x.id = mc.payout_id and x.status = 'confirmed');
         select coalesce(sum(i2.quantity), 0) into v_qty from shop_order_items i2 join shop_orders o2 on o2.id = i2.order_id
          where o2.area_manager_id = centers[k] and i2.milk_type = v_p.mt and o2.status <> 'cancelled' and (o2.created_at at time zone 'Asia/Karachi')::date = v_today - d;
         select coalesce(sum(m.litres), 0) into v_amount from bulk_order_milk m join bulk_orders b on b.id = m.order_id
@@ -876,7 +883,7 @@ begin
       (v_live_user, 'bulk', 'New bulk request in your city', 'A business needs milk in 2 days. Send a bid.', '/manager/bulk-requests', false, now() - interval '5 hours', null),
       (v_live_user, 'bulk', 'Your bid was accepted', 'Pack and send the order on its delivery day.', '/manager/bulk-orders', false, now() - interval '1 day', now() - interval '20 hours'),
       (v_live_user, 'review', 'New 5-star review', 'A customer rated your shop.', '/manager/shop', false, now() - interval '1 day', now() - interval '22 hours'),
-      (v_live_user, 'farmer', 'A farmer accepted your offer', 'The milk is in your stock now.', '/manager/collection', false, now() - interval '4 hours', now() - interval '3 hours');
+      (v_live_user, 'farmer', 'A farmer accepted your offer', 'Pay the farmer. The milk can be sold once they confirm the money arrived.', '/manager/collection', false, now() - interval '4 hours', now() - interval '3 hours');
   end if;
   insert into notifications (user_id, kind, title, body, link, email, created_at, read_at) values
     (v_admin, 'approval', 'New farmer application: Muhammad Irfan', 'Check the photo and identity card.', '/admin/approvals?tab=farmer', false, now() - interval '5 hours', null),
@@ -886,6 +893,12 @@ begin
     (v_admin, 'approval', 'New business: Islamabad Hotel', 'Waiting for approval.', '/admin/approvals', false, now() - interval '1 day', null),
     (v_admin, 'support', 'New question: How do I change my bank account?', 'From a farmer in the app.', '/admin/complaints', false, now() - interval '5 hours', null),
     (v_admin, 'billing', 'Monthly bills sent', 'Centers have 7 days to pay.', '/admin/billing', false, now() - interval '10 days', now() - interval '9 days');
+  -- payments waiting for the farmer's answer
+  insert into notifications (user_id, kind, title, body, link, email, created_at, read_at)
+  select f.profile_id, 'payment', cn.center_name || ' sent you Rs ' || to_char(x.amount, 'FM999,999'),
+         'Did the money reach you? Answer yes or no in the app.', '/payments', false, x.created_at + interval '1 minute', null
+    from farmer_payouts x join farmers f on f.id = x.farmer_id join area_managers cn on cn.id = x.area_manager_id
+   where x.status = 'sent' and f.profile_id is not null;
   -- each farmer's latest offer, each customer's latest order
   insert into notifications (user_id, kind, title, body, link, email, created_at, read_at)
   select f.profile_id, 'offer', cn.center_name || ' offers Rs ' || to_char(m.total_amount, 'FM999,999') || ' for ' || m.quantity_l || ' L',

@@ -27,9 +27,9 @@ import { listSales, type SaleRecord } from '@farmer/services/salesService';
 
 // User-visible strings (English + Urdu) for this screen.
 const STR = {
-  milk: { en: 'Milk', ur: 'دودھ' },
-  sellMilk: { en: 'Sell your milk', ur: 'اپنا دودھ بیچیں' },
-  mySales: { en: 'My milk sales (collection history)', ur: 'میری دودھ کی فروخت (کلیکشن کی تاریخ)' },
+  milk: { en: 'My sales', ur: 'میری فروخت' },
+  sellMilk: { en: 'Milk you sold to your shop', ur: 'دکان کو بیچا گیا دودھ' },
+  mySales: { en: 'All my sales', ur: 'میری تمام فروخت' },
   payments: { en: 'Payments / billing', ur: 'ادائیگیاں / بلنگ' },
   payment: { en: 'Payment', ur: 'ادائیگی' },
   myOffers: { en: 'My offers', ur: 'میری آفرز' },

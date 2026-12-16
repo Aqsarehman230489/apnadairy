@@ -18,8 +18,8 @@ import { useTabBarMetrics, TAB_SCENE_BOTTOM_PADDING } from '@shared/utils/tabBar
 
 // Tab titles (English + Urdu).
 const STR = {
-  milk: { en: 'Milk', ur: 'دودھ' },
-  managers: { en: 'Managers', ur: 'مینجرز' },
+  milk: { en: 'Sales', ur: 'فروخت' },
+  managers: { en: 'My shop', ur: 'میری دکان' },
 };
 
 function makeIcon(iconName: string, iconNameOutline: string) {

@@ -110,9 +110,14 @@ export const recentCollections = async (limit = 60) =>
   must(await supabase.from('milk_collections').select(COLLECTION_FIELDS).order('collected_at', { ascending: false }).limit(limit))
 export const farmerCollections = async (farmerId) =>
   must(await supabase.from('milk_collections').select('*').eq('farmer_id', farmerId).order('collected_at', { ascending: false }).limit(200))
+// milk is stock only once the farmer is paid and says the money arrived (a farmer without the app: once paid)
+const paymentDone = (b) => !!b.payout && (b.payout.status === 'confirmed' || b.payout.settled_outcome === 'paid' || (b.payout.status === 'sent' && !b.farmer?.profile_id))
 export const stockBatches = async () =>
-  must(await supabase.from('milk_collections').select('id, milk_type, quantity_l, collected_at, reading_at, freshness_hours, freshness_score, quality, model_quality, spoilage_pct, test_source, farmer:farmers(full_name)')
+  must(await supabase.from('milk_collections').select('id, milk_type, quantity_l, collected_at, reading_at, freshness_hours, freshness_score, quality, model_quality, spoilage_pct, test_source, farmer:farmers(full_name, profile_id), payout:farmer_payouts(status, settled_outcome)')
     .eq('status', 'accepted').gte('collected_at', new Date(Date.now() - 4 * 864e5).toISOString()).order('collected_at', { ascending: false }))
+    .filter(paymentDone)
+// bought milk that cannot be sold yet: not paid, or paid and waiting for the farmer's yes
+export const milkWaitingPayment = () => rpc('my_milk_waiting_payment')
 export const readingsSince = async (days = 14) =>
   must(await supabase.from('milk_collections')
     .select('id, collected_at, reading_at, milk_type, quantity_l, ph, ec_ms, tds_ppm, temperature_c, test_source, device_serial, quality, model_quality, spoilage_pct, freshness_hours, freshness_score, spoilage_risk, adulteration_risk, adulteration_score, suspected, ai_notes, status, reject_reason, final_decision, final_reason, shelf_life_h, water_chance, estimated_water_pct, farmer:farmers(full_name)')

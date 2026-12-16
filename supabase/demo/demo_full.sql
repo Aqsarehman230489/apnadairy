@@ -8,13 +8,15 @@ select set_config('demo.password', 'PUT-YOUR-DEMO-PASSWORD-HERE', false);
 --         a new demo center is made with this email; to use a real center account instead, put its email here.
 select set_config('demo.live_center', 'bismillah@apnadairy.test', false);
 set statement_timeout = 0;
+-- businesses can show a photo (the demo ones use pictures hosted with the website)
+alter table public.business_profiles add column if not exists photo_path text;
 --
 -- what you get (all demo emails end in @apnadairy.test, so no email is ever sent to them; they get bell alerts only)
 --   the main center (Bismillah Doodh Dahi Shop, G-11 Islamabad), 6 more milk shops (Islamabad 2, Rawalpindi 2, Lahore, Faisalabad) with photos,
 --   a desi ghee seller, and a center waiting for approval
 --   10 farmers per center (with photos) and 30 days of milk tested by the iot device and the ai, offers, payments
 --   30 customers and 10 riders: a month of app orders, deliveries, ratings, reviews and chats
---   7 businesses: bulk requests, bids, deliveries by drivers, reviews, and live requests
+--   7 businesses (a hilltop restaurant, a bakery, a hostel, a hotel waiting for approval ...): bulk requests, bids, deliveries, reviews
 --   bills, support tickets, farmers rating their centers, and recent alerts in every bell
 --   waiting for you to click: farmer and rider applications, farmers asking to join your center, a new order that needs
 --   a rider, an order on the way, milk offers waiting for the farmer, a payment dispute, open complaints and bulk requests
@@ -114,13 +116,13 @@ declare
   r_state text[] := array['active','active','active','active','active','active','active','pending','pending','rejected'];
   riders uuid[] := '{}';
   -- businesses
-  b_email text[] := array['grill@apnadairy.test','bakery@apnadairy.test','kohsar@apnadairy.test','nashta@apnadairy.test','mithai@apnadairy.test','raja@apnadairy.test','hotel@apnadairy.test'];
+  b_email text[] := array['grill@apnadairy.test','bakery@apnadairy.test','hostel@apnadairy.test','nashta@apnadairy.test','mithai@apnadairy.test','raja@apnadairy.test','hotel@apnadairy.test'];
   b_owner text[] := array['Ayesha Siddiqui','Farhan Qureshi','Sana Javed','Mian Abdul Waheed','Haji Siddique','Raja Zafar','Kamran Javed'];
   b_phone text[] := array['0345 5019922','0312 5208833','0333 5214477','0321 4217788','0300 6551234','0301 5129090','0301 5447761'];
-  b_name  text[] := array['Margalla Grill','Golden Crust Bakery','Kohsar Tea House','Lahori Nashta House','Faisal Mithai Corner','Raja Sweets & Bakers','Pindi Point Hotel'];
-  b_type  text[] := array['restaurant','bakery','restaurant','restaurant','shop','bakery','hotel'];
-  b_city  text[] := array['Islamabad','Rawalpindi','Islamabad','Lahore','Faisalabad','Rawalpindi','Rawalpindi'];
-  b_addr  text[] := array['Shop 3, F-7 Markaz','Bank Road, Saddar','Kohsar Market, F-6/3','Gawalmandi Food Street','Clock Tower, Kutchery Bazaar','Murree Road, Committee Chowk','Murree Road, Liaquat Bagh'];
+  b_name  text[] := array['Margalla Grill','Baked Artisan Bakery & Cafe','The Travelers Hostel','Lahori Nashta House','Faisal Mithai Corner','Raja Sweets & Bakers','Islamabad Hotel'];
+  b_type  text[] := array['restaurant','bakery','hotel','restaurant','shop','bakery','hotel'];
+  b_city  text[] := array['Islamabad','Rawalpindi','Islamabad','Lahore','Faisalabad','Rawalpindi','Islamabad'];
+  b_addr  text[] := array['Pir Sohawa Road, Margalla Hills','Bank Road, Saddar','Street 22, F-6/2','Gawalmandi Food Street','Clock Tower, Kutchery Bazaar','Murree Road, Committee Chowk','Park Road, Chak Shahzad'];
   biz uuid[] := '{}'; v_real_biz uuid; v_real_cust uuid;
   -- work variables
   k int; j int; i int; d int; n int := 0; fi int := 0; mi int := 0; face int; v_fem boolean;
@@ -244,6 +246,10 @@ begin
   end loop;
   insert into shop_photos (area_manager_id, path, sort) values (v_ghee, '/demo/shops/shop_02.jpg', 0);
   insert into shop_photos (area_manager_id, path, sort) select id, '/demo/shops/shop_03.jpg', 0 from area_managers where user_id = u;
+  -- its papers (sample pictures hosted with the website), so the admin can check and approve it live
+  insert into verification_documents (user_id, doc_type, file_path, file_name, mime_type, size_bytes, uploaded_at)
+  select u, dt::document_type, case dt when 'shop_photo' then '/demo/shops/shop_03.jpg' else '/demo/docs/' || dt || '.jpg' end || '?for=khyber', dt || '.jpg', 'image/jpeg', 45000, now() - interval '21 hours'
+    from unnest(array['cnic_front','cnic_back','business_registration','utility_bill','shop_photo','bank_statement']) dt;
 
   -- ---------- 2. farmers (10 per center, with photos) ----------
   for k in 1..cardinality(centers) loop
@@ -591,6 +597,14 @@ begin
       update business_profiles set verification_status = 'active', verified_by = v_admin, verified_at = now() - interval '50 days', docs_submitted_at = now() - interval '51 days'
        where user_id = u;
     end if;
+    update business_profiles set photo_path = (array['/demo/business/biz_02.jpg','/demo/business/biz_01.jpg','/demo/business/biz_03.jpg',null,null,null,'/demo/business/biz_04.jpg'])[i]
+     where user_id = u;
+    if i = 7 then   -- the hotel waiting for approval sent its papers
+      update business_profiles set docs_submitted_at = now() - interval '1 day' where user_id = u;
+      insert into verification_documents (user_id, doc_type, file_path, file_name, mime_type, size_bytes, uploaded_at)
+      select u, dt::document_type, '/demo/docs/' || dt || '.jpg?for=hotel', dt || '.jpg', 'image/jpeg', 45000, now() - interval '1 day'
+        from unnest(array['cnic_front','cnic_back','business_registration','ntn_certificate']) dt;
+    end if;
     biz := biz || (select id from business_profiles where user_id = u);
   end loop;
   select b.id into v_real_biz from business_profiles b join profiles p on p.id = b.user_id
@@ -829,7 +843,7 @@ begin
     (v_admin, 'approval', 'New farmer application: Ghulam Haider', 'Check the photo and identity card.', '/admin/approvals?tab=farmer', false, now() - interval '1 day', null),
     (v_admin, 'approval', 'New rider application', 'Check the rider''s papers.', '/admin/approvals?tab=rider', false, now() - interval '3 hours', null),
     (v_admin, 'approval', 'New milk center: Khyber Milk & Dahi Shop', 'A center in Abbottabad is waiting for approval.', '/admin/approvals', false, now() - interval '20 hours', null),
-    (v_admin, 'approval', 'New business: Pindi Point Hotel', 'Waiting for approval.', '/admin/approvals', false, now() - interval '1 day', null),
+    (v_admin, 'approval', 'New business: Islamabad Hotel', 'Waiting for approval.', '/admin/approvals', false, now() - interval '1 day', null),
     (v_admin, 'support', 'New question: How do I change my bank account?', 'From a farmer in the app.', '/admin/complaints', false, now() - interval '5 hours', null),
     (v_admin, 'billing', 'Monthly bills sent', 'Centers have 7 days to pay.', '/admin/billing', false, now() - interval '10 days', now() - interval '9 days');
   -- each farmer's latest offer, each customer's latest order

@@ -3,7 +3,7 @@ import Reveal from './Reveal'
 
 const doors = [
   { title: 'Collection centers', who: 'Area managers', text: 'Register your center, test and buy milk from farmers, and bid on bulk orders from businesses.', cta: 'Register your center', to: '/signup', img: '/demo/shops/shop_06.jpg' },
-  { title: 'Businesses', who: 'Restaurants, hotels, shops', text: 'Post how much milk, desi ghee or other dairy you need, compare open offers from verified sellers, and split big orders.', cta: 'Create a business account', to: '/signup?role=business', img: '/media/cold-chain-delivery.webp' },
+  { title: 'Businesses', who: 'Restaurants, hotels, shops', text: 'Post how much milk, desi ghee or other dairy you need, compare open offers from verified sellers, and split big orders.', cta: 'Create a business account', to: '/signup?role=business', img: '/demo/business/biz_02.jpg' },
   { title: 'Farmers', who: 'Dairy farmers', text: 'Sell at your nearest center and see every test, price and payment in the ApnaDairy app.', cta: 'Coming to the app', img: '/media/photos/farmer-buffalo.jpg' },
   { title: 'Homes', who: 'Customers', text: 'Order fresh milk from centers near you and track it to your door in the ApnaDairy app.', cta: 'Coming to the app', img: '/media/dairy-facility.webp' },
 ]

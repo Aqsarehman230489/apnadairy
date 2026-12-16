@@ -80,7 +80,10 @@ export default function Approvals() {
     const { error } = await supabase.rpc('set_verification', { p_kind: tab.id, p_id: row.id, p_status: next, p_reason: reason })
     if (error) return toast(error.message, 'error')
     const reactivated = next === 'active' && row.verification_status === 'suspended'
-    if (next === 'rejected' || (next === 'active' && !reactivated)) {
+    const noInbox = /(@apnadairy\.com|\.test)$/i.test(row.profile?.email ?? '')   // demo accounts have no inbox
+    if (noInbox && (next === 'rejected' || next === 'active')) {
+      toast(`${name} ${next === 'active' ? 'approved' : 'rejected'}. They see it in the bell when they sign in.`)
+    } else if (next === 'rejected' || (next === 'active' && !reactivated)) {
       // tell them by email too; the decision stands even if the email cannot be sent
       const done = next === 'active' ? 'approved' : 'rejected'
       let sent = null
@@ -142,6 +145,7 @@ export default function Approvals() {
             {!loading && rows.map((r) => (
               <tr key={r.id}>
                 <td>
+                  {r.photo_path && <img src={r.photo_path} alt="" className="mb-1.5 h-12 w-20 rounded-lg object-cover" />}
                   <p className="font-semibold text-ink">{r.center_name ?? r.business_name}</p>
                   <p className="text-[13px] text-muted">
                     {tab.id === 'area_manager' ? (r.type === 'milk_center' ? 'Milk collection center' : 'Dairy byproducts') : cap(r.business_type)}

@@ -88,6 +88,7 @@ export async function removeDoc(doc) {
 
 // private bucket → temporary link (60 s)
 export async function openDoc(doc) {
+  if (/^(https?:)?\//.test(doc.file_path)) { window.open(doc.file_path, '_blank', 'noopener'); return }   // demo papers hosted with the site
   const { data, error } = await supabase.storage.from(BUCKET).createSignedUrl(doc.file_path, 60)
   if (error) throw error
   window.open(data.signedUrl, '_blank', 'noopener')

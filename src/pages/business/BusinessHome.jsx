@@ -14,7 +14,7 @@ export default function BusinessHome() {
   const { profile } = useAuth()
   const { data, error } = useLoad(async () => {
     const [{ data: biz }, reqs, orders] = await Promise.all([
-      supabase.from('business_profiles').select('business_name, business_type, city').eq('user_id', profile.id).single(),
+      supabase.from('business_profiles').select('*').eq('user_id', profile.id).single(),
       myRequirements(),
       businessOrders(),
     ])
@@ -27,7 +27,7 @@ export default function BusinessHome() {
 
   return (
     <>
-      <WelcomeBanner img="/media/photos/farmer-oxen.jpg" name={profile.full_name.split(' ')[0]} line={data?.biz ? `${data.biz.business_name}${/s$/i.test(data.biz.business_name) ? '’' : '’s'} dairy, sorted.` : ' '}>
+      <WelcomeBanner img={data?.biz?.photo_path ?? '/media/photos/farmer-oxen.jpg'} name={profile.full_name.split(' ')[0]} line={data?.biz ? `${data.biz.business_name}${/s$/i.test(data.biz.business_name) ? '’' : '’s'} dairy, sorted.` : ' '}>
         <Link to="/business/requirements/new" className="btn-haldi">Post a requirement</Link>
         <Link to="/business/orders" className="btn-on-dark">Track orders</Link>
       </WelcomeBanner>

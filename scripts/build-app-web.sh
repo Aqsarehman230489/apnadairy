@@ -19,6 +19,11 @@ for f in pathlib.Path(sys.argv[1]).rglob('*'):
         im.save(f, optimize=True) if f.suffix.lower() == '.png' else im.save(f, quality=82, optimize=True)
 PY
 rm -f "$root/public/app/metadata.json"
+# git ignores every node_modules folder, so the fonts and icons would never reach the website: move them
+if [ -d "$root/public/app/assets/node_modules" ]; then
+  mv "$root/public/app/assets/node_modules" "$root/public/app/assets/vendor"
+  grep -rl "/app/assets/node_modules/" "$root/public/app" | xargs sed -i 's#/app/assets/node_modules/#/app/assets/vendor/#g'
+fi
 # on a laptop the app opens inside a phone frame (phone.html); on a phone, or inside the frame, it runs as it is
 cp "$root/MobileApp/frontend/web/phone.html" "$root/public/app/phone.html"
 python3 - "$root/public/app/index.html" <<'PY'

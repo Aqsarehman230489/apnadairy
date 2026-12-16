@@ -424,6 +424,11 @@ begin
     end loop;
   end loop;
 
+  -- the offers still waiting were just made, so they stay open for the demo (an offer closes 2 hours after the test)
+  update device_readings r set reading_at = now() - interval '6 minutes', received_at = now() - interval '6 minutes' + interval '20 seconds'
+    from milk_collections c where c.device_reading_id = r.id and c.status = 'offered';
+  update milk_collections set collected_at = now() - interval '6 minutes', reading_at = now() - interval '6 minutes' where status = 'offered';
+
   -- ---------- 5. weekly payments to farmers (the last one may still wait for the farmer) ----------
   for i in 1..cardinality(f_id) loop
     foreach d in array array[28, 21, 14, 7, 2] loop

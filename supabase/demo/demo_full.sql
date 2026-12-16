@@ -841,6 +841,24 @@ begin
     (t, cuser[4], 'user', 'I paid the device bill by JazzCash and entered the transaction ID. How long until the device works?', now() - interval '50 days'),
     (t, v_admin, 'admin', 'Payment received and confirmed. Your device is active now. Run a test from Record milk.', now() - interval '50 days' + interval '3 hours');
 
+  -- ---------- 13b. papers: every approved demo shop and business sent its papers when it joined ----------
+  -- (sample pictures on the website), so the admin can open them, and suspend and reactivate an account live
+  insert into verification_documents (user_id, doc_type, file_path, file_name, mime_type, size_bytes, uploaded_at)
+  select a.user_id, dt::document_type,
+         case dt when 'shop_photo' then coalesce((select sp.path from shop_photos sp where sp.area_manager_id = a.id order by sp.sort limit 1), '/demo/shops/shop_01.jpg')
+                 else '/demo/docs/' || dt || '.jpg' end || '?for=' || a.user_id,
+         dt || '.jpg', 'image/jpeg', 45000, a.created_at + interval '2 hours'
+    from area_managers a join profiles p on p.id = a.user_id
+   cross join unnest(public.required_doc_types(p.role)) dt
+   where p.email like '%@apnadairy.test' and not exists (select 1 from verification_documents v where v.user_id = a.user_id);
+  insert into verification_documents (user_id, doc_type, file_path, file_name, mime_type, size_bytes, uploaded_at)
+  select b.user_id, dt::document_type, '/demo/docs/' || dt || '.jpg?for=' || b.user_id, dt || '.jpg', 'image/jpeg', 45000, b.created_at + interval '2 hours'
+    from business_profiles b join profiles p on p.id = b.user_id
+   cross join unnest(public.required_doc_types(p.role)) dt
+   where p.email like '%@apnadairy.test' and not exists (select 1 from verification_documents v where v.user_id = b.user_id);
+  update area_managers set docs_submitted_at = created_at + interval '2 hours' where docs_submitted_at is null;
+  update business_profiles set docs_submitted_at = created_at + interval '2 hours' where docs_submitted_at is null;
+
   -- ---------- 14. alerts: drop the ones made while loading, add recent ones ----------
   delete from notifications where created_at = now();
   if v_live is not null then

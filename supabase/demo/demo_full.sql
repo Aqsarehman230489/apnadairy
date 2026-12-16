@@ -10,6 +10,22 @@ select set_config('demo.live_center', 'bismillah@apnadairy.test', false);
 set statement_timeout = 0;
 -- businesses can show a photo (the demo ones use pictures hosted with the website)
 alter table public.business_profiles add column if not exists photo_path text;
+
+-- the sample papers of the demo shop and hotel waiting for approval are pictures on the website (/demo/...), not uploads.
+-- count them as sent papers so the admin can approve them live. a real user cannot save such a path: their papers
+-- must sit in their own storage folder (policy "docs: insert own")
+create or replace function public.has_required_docs(p_user uuid)
+returns boolean language sql stable security definer set search_path = public
+as $$
+  select not exists (
+    select 1 from unnest(public.required_doc_types((select role from profiles where id = p_user))) t(doc_type)
+     where not exists (
+       select 1 from verification_documents v
+        where v.user_id = p_user and v.doc_type::text = t.doc_type
+          and ((split_part(v.file_path, '/', 1) = p_user::text
+                and exists (select 1 from storage.objects o where o.bucket_id = 'verification-docs' and o.name = v.file_path))
+               or v.file_path like '/demo/docs/%' or v.file_path like '/demo/shops/%')));
+$$;
 --
 -- what you get (all demo emails end in @apnadairy.test, so no email is ever sent to them; they get bell alerts only)
 --   the main center (Bismillah Doodh Dahi Shop, G-11 Islamabad), 6 more milk shops (Islamabad 2, Rawalpindi 2, Lahore, Faisalabad) with photos,

@@ -15,6 +15,7 @@ import Alert from '../../components/Alert'
 import Icon from '../../components/Icon'
 import EmptyState from '../../components/EmptyState'
 import Sheet from '../../components/Sheet'
+import FarmerPhoto from '../../components/FarmerPhoto'
 import Receipt from '../../components/Receipt'
 import { TrendChart, C } from '../../components/charts'
 import { FarmerForm } from './Farmers'
@@ -38,7 +39,10 @@ export default function FarmerDetail() {
       farmerPayouts(id),
     ])
     if (e1) throw e1
-    return { farmer, stats: stats ?? {}, rows, payouts }
+    const photo = farmer.profile_id
+      ? (await supabase.from('farmer_profiles').select('photo_path').eq('user_id', farmer.profile_id).maybeSingle()).data?.photo_path ?? null
+      : null
+    return { farmer: { ...farmer, photo_path: photo }, stats: stats ?? {}, rows, payouts }
   }, [id])
 
   const f = data?.farmer
@@ -73,7 +77,8 @@ export default function FarmerDetail() {
 
   return (
     <>
-      <PageHeader title={f?.full_name ?? ' '} back={{ to: '/manager/farmers', label: 'Farmers' }}
+      <PageHeader title={f ? <span className="flex items-center gap-4"><FarmerPhoto path={f.photo_path} name={f.full_name} size={64} />{f.full_name}</span> : ' '}
+        back={{ to: '/manager/farmers', label: 'Farmers' }}
         description={f ? `${milkLabel[f.milk_type]} milk · ${f.village ?? 'No village'} · ${f.cattle_count} animals${f.phone ? ` · ${f.phone}` : ''}` : ''}>
         {f && !f.profile_id && <button className="btn-secondary" onClick={() => setEditing(f)}><Icon name="edit" size={16} />Edit</button>}
         {f?.is_active && <Link to={`/manager/collection/new?farmer=${id}`} className="btn-primary"><Icon name="drop" size={17} />Record milk</Link>}

@@ -92,7 +92,11 @@ export async function farmersWithStats() {
     supabase.from('farmer_stats').select('*').then(must),
   ])
   const by = Object.fromEntries(stats.map((s) => [s.farmer_id, s]))
-  return farmers.map((f) => ({ ...f, stats: by[f.id] ?? {} }))
+  // farmers who joined through the app have a picture
+  const ids = farmers.map((f) => f.profile_id).filter(Boolean)
+  const pics = ids.length ? (await supabase.from('farmer_profiles').select('user_id, photo_path').in('user_id', ids)).data ?? [] : []
+  const pic = Object.fromEntries(pics.map((p) => [p.user_id, p.photo_path]))
+  return farmers.map((f) => ({ ...f, photo_path: pic[f.profile_id] ?? null, stats: by[f.id] ?? {} }))
 }
 
 const COLLECTION_FIELDS = '*, farmer:farmers(id, full_name, village)'

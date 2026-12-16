@@ -13,7 +13,9 @@ import { supabase } from '../../lib/supabase'
 const DOCS = [['cnic_front', 'Identity card (front)'], ['cnic_back', 'Identity card (back)'], ['farm_photo', 'Farm']]
 
 // identity card and farm photos the farmer added in the app (newest of each kind)
-function FarmerDocs({ userId }) {
+// demo farmers (demo/demo_full.sql) have no uploads, so they show the sample cards hosted with the site
+const DEMO_DOCS = [['cnic_front', 'Identity card (front)', '/demo/docs/cnic_front.jpg'], ['cnic_back', 'Identity card (back)', '/demo/docs/cnic_back.jpg']]
+function FarmerDocs({ userId, demo }) {
   const [docs, setDocs] = useState(null)
   useEffect(() => {
     let on = true
@@ -26,10 +28,11 @@ function FarmerDocs({ userId }) {
         const { data: s } = await supabase.storage.from('farmer-photos').createSignedUrl(`${userId}/${f.name}`, 3600)
         if (s?.signedUrl) out.push({ kind, label, url: s.signedUrl })
       }
+      if (!out.length && demo) for (const [kind, label, url] of DEMO_DOCS) out.push({ kind, label, url })
       if (on) setDocs(out)
     })().catch(() => on && setDocs([]))
     return () => { on = false }
-  }, [userId])
+  }, [userId, demo])
   if (!docs?.length) return null
   return (
     <div className="mt-3 grid grid-cols-3 gap-2">
@@ -113,7 +116,7 @@ export default function FarmerApprovals({ status }) {
               {f.notes && <div className="col-span-2"><dt className="text-[12px] text-muted">Notes</dt><dd>{f.notes}</dd></div>}
               {f.center_name && <div className="col-span-2"><dt className="text-[12px] text-muted">Sells to</dt><dd className="font-medium">{f.center_name}</dd></div>}
             </dl>
-            <FarmerDocs userId={f.user_id} />
+            <FarmerDocs userId={f.user_id} demo={String(f.photo_path ?? '').startsWith('/demo/')} />
             {f.rejection_reason && status === 'rejected' && <p className="mt-3 rounded-2xl bg-[#f8e2dc] px-4 py-2.5 text-[13px] text-danger"><b>Reason:</b> {f.rejection_reason}. Waiting for them to send new details.</p>}
 
             <div className="mt-4 flex flex-wrap justify-end gap-2">

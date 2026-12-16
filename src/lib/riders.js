@@ -16,6 +16,7 @@ export const riderDecision = (id, approve, reason) => rpc('admin_rider_decision'
 // private photos (rider papers, payment screenshots) as links that work for an hour
 export const signedUrl = async (bucket, path) => {
   if (!path) return null
+  if (/^(https?:)?\//.test(path)) return path   // a picture already hosted with the site (demo data)
   const { data } = await supabase.storage.from(bucket).createSignedUrl(path, 3600)
   return data?.signedUrl ?? null
 }

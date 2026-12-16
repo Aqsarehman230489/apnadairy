@@ -12,6 +12,7 @@ import EmptyState from '../../components/EmptyState'
 import Alert from '../../components/Alert'
 import Icon from '../../components/Icon'
 import Sheet from '../../components/Sheet'
+import FarmerPhoto from '../../components/FarmerPhoto'
 import { nameError, phoneError, numberError, firstError, prettyPhone } from '../../lib/validate'
 
 export default function Farmers() {
@@ -77,9 +78,7 @@ export default function Farmers() {
             <Link key={f.id} to={`/manager/farmers/${f.id}`}
               className={`panel group block p-5 transition-all hover:-translate-y-0.5 hover:border-forest/40 ${f.is_active ? '' : 'opacity-60'}`}>
               <div className="flex items-start gap-3">
-                <span className="grid h-11 w-11 shrink-0 place-items-center rounded-full bg-forest text-[14px] font-bold text-cream">
-                  {f.full_name.split(' ').map((w) => w[0]).slice(0, 2).join('')}
-                </span>
+                <FarmerPhoto path={f.photo_path} name={f.full_name} size={48} link={false} />
                 <div className="min-w-0 flex-1">
                   <p className="truncate font-semibold group-hover:text-forest">{f.full_name}</p>
                   <p className="truncate text-[13px] text-muted">{milkLabel[f.milk_type]} milk · {f.village ?? 'No village'}{f.is_active ? '' : ' · inactive'}</p>
